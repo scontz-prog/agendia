@@ -526,7 +526,7 @@ function passoDados() {
     el("div", { class: "resumo" }, [
       el("p", { style: { fontWeight: "500" } }, servico.nome),
       el("p", { class: "suave" },
-        `${barbeiro.nome} · ${dataLonga(dia)} às ${minutosParaHora(horario)} · ${moeda(servico.precoCentavos)}`),
+        `${barbeiro.nome} — ${dataLonga(dia)} às ${minutosParaHora(horario)} — ${moeda(servico.precoCentavos)}`),
     ]),
 
     estado.erro ? el("div", { class: "aviso aviso-erro", style: { marginTop: "12px" } }, estado.erro) : null,
@@ -665,7 +665,7 @@ function cartaoMeuAgendamento(a) {
       el("div", { class: "crescer" }, [
         el("p", { style: { fontWeight: "500" } }, a.servicoNome),
         el("p", { class: "suave pequeno" },
-          `${a.barbeiroNome} · ${dataLonga(a.dia)} às ${minutosParaHora(a.inicioMin)}`),
+          `${a.barbeiroNome} — ${dataLonga(a.dia)} às ${minutosParaHora(a.inicioMin)}`),
       ]),
     ]),
 

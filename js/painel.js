@@ -137,7 +137,7 @@ function montar(ctx) {
   );
 
   $("#lateral-nome").textContent = barbearia.nome;
-  $("#lateral-usuario").textContent = `${perfil.nome} · ${perfil.papel}`;
+  $("#lateral-usuario").textContent = `${perfil.nome} — ${perfil.papel}`;
   document.title = `${barbearia.nome} — Agendia`;
 
   rotularNavegacao(barbearia);

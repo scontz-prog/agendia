@@ -92,9 +92,9 @@ export const SEGMENTOS = {
   estetica: {
     id: "estetica",
     nome: "Estética",
-    emblema: "✨",
+    emblema: "◌",
     termos: {
-      iconeProfissionais: "✨",
+      iconeProfissionais: "◌",
       iconeServicos: "📋",
       estabelecimento: "estúdio",
       estabelecimentoArtigo: "o estúdio",

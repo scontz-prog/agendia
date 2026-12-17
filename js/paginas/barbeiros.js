@@ -23,7 +23,7 @@ import { campoImagem } from "../lib/envio-imagem.js";
 import { PERFIL_FOTO } from "../lib/imagem.js";
 import { avatarBarbeiro } from "../lib/marca.js";
 import { contexto, ehGestor } from "../dados/sessao.js";
-import { listarBarbeiros, salvarBarbeiro, excluirBarbeiro, CORES } from "../dados/barbeiros.js";
+import { listarBarbeiros, salvarBarbeiro, excluirBarbeiro } from "../dados/barbeiros.js";
 import { termos, maiuscula } from "../config/segmentos.js";
 
 export async function telaBarbeiros({ container, ehAtual }) {
@@ -73,7 +73,7 @@ function linha(bid, b, gestor, T) {
       el("div", { class: "crescer" }, [
         el("p", { class: "truncar", style: { fontWeight: "500" } }, b.nome),
         el("p", { class: "pequeno suave" },
-          [telefone(b.telefone) || "sem telefone", `comissão ${Number(b.comissao ?? 0).toFixed(0)}%`].join(" · ")),
+          [telefone(b.telefone) || "sem telefone", `comissão ${Number(b.comissao ?? 0).toFixed(0)}%`].join(" — ")),
       ]),
       b.ativo
         ? null
@@ -87,34 +87,6 @@ function linha(bid, b, gestor, T) {
 
 function abrirForm(bid, barbeiro = null, T = termos(null)) {
   const erro = el("div", { class: "aviso aviso-erro oculto" });
-  let cor = barbeiro?.cor ?? CORES[0];
-
-  const paleta = el(
-    "div",
-    { class: "linha", style: { flexWrap: "wrap", gap: "8px" } },
-    CORES.map((c) =>
-      el("button", {
-        type: "button",
-        "aria-label": `Cor ${c}`,
-        "aria-pressed": String(c === cor),
-        style: {
-          width: "34px",
-          height: "34px",
-          borderRadius: "50%",
-          background: c,
-          outline: c === cor ? "2px solid var(--destaque)" : "none",
-          outlineOffset: "2px",
-        },
-        onclick: (e) => {
-          cor = c;
-          for (const botao of paleta.children) botao.setAttribute("aria-pressed", "false");
-          for (const botao of paleta.children) botao.style.outline = "none";
-          e.currentTarget.setAttribute("aria-pressed", "true");
-          e.currentTarget.style.outline = "2px solid var(--destaque)";
-        },
-      }),
-    ),
-  );
 
   const foto = campoImagem({
     valorInicial: barbeiro?.fotoUrl ?? null,
@@ -149,8 +121,6 @@ function abrirForm(bid, barbeiro = null, T = termos(null)) {
       })),
     ]),
 
-    grupo("Cor na agenda", paleta),
-
     el("div", { class: "dupla" }, [
       grupo("Ordem na agenda", el("input", { class: "campo", name: "ordem", type: "number", value: barbeiro?.ordem ?? 0 })),
       el("label", { class: "marcador", style: { marginTop: "22px" } }, [
@@ -183,7 +153,7 @@ function abrirForm(bid, barbeiro = null, T = termos(null)) {
   async function enviar(evento) {
     evento.preventDefault();
     erro.classList.add("oculto");
-    const dados = { ...dadosDoForm(form), cor, fotoUrl: foto.valor() };
+    const dados = { ...dadosDoForm(form), cor: barbeiro?.cor, fotoUrl: foto.valor() };
     const botao = form.querySelector('button[type="submit"]');
 
     try {

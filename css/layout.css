@@ -48,10 +48,9 @@
   margin: 0 auto 26px;
 }
 
-/* Sombra sob o desenho: separa a logo do fundo verde sem precisar de
-   caixa nem borda em volta. */
+/* A marca mantém recorte limpo, sem halo ou sombra em volta. */
 .marca-heroi img {
-  filter: drop-shadow(0 10px 26px rgb(0 0 0 / 0.45));
+  filter: none;
 }
 
 @media (max-width: 480px) {
@@ -89,7 +88,7 @@
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--destaque);
+  color: var(--borda-forte);
 }
 
 .heroi h1 {
@@ -213,10 +212,44 @@
 .tela-auth {
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
   min-height: 100dvh;
-  padding: 32px 16px;
+  padding: 32px 20px;
+  background: var(--fundo);
 }
+
+.auth-base {
+  display: flex;
+  width: min(100%, 560px);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin: 0 auto;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+}
+
+.auth-base .marca-auth { display: flex; align-self: center; margin: 0 auto; --marca-altura: 48px; }
+.caixa-auth.auth-base .marca-auth { display: flex; }
+.auth-base #conteudo { display: grid; width: min(100%, 460px); gap: 14px; margin: 0 auto; text-align: center; }
+.auth-base[data-mode="login"] #conteudo h1,
+.auth-base[data-mode="login"] #conteudo > p { display: none; }
+.auth-base #conteudo.cartao { border: 0; background: transparent; padding: 0; }
+.auth-social { width: 100%; min-height: 64px; border-radius: 12px; font-weight: 700; font-size: 1.125rem; }
+.auth-base > .rodape-auth:has(a[href="admin-entrar.html"]) { display: none; }
+.auth-social { position: relative; justify-content: center; }
+.auth-social .auth-last { position: absolute; right: 16px; }
+.auth-email-link { align-self: center; padding: 8px 12px; color: var(--marca); text-align: center; text-decoration: underline; text-underline-offset: 3px; }
+.auth-last { margin-left: auto; padding: 4px 8px; border-radius: 6px; background: var(--texto-inverso); color: var(--marca); font-size: .7rem; font-weight: 600; }
+.auth-legal { display: flex; justify-content: center; gap: 22px; margin-top: 2px; font-size: .8rem; text-align: center; }
+.auth-legal a { color: var(--texto-fraco); }
+.auth-email-form { display: grid; gap: 10px; text-align: center; }
+.auth-email-form input { text-align: center; }
+.auth-email-form .grupo { margin: 0; }
+.auth-email-form .btn { min-height: 52px; }
+
+.auth-email-form .auth-voltar { justify-self: center; color: var(--texto-suave); }
 
 .caixa-auth {
   width: 100%;
@@ -237,6 +270,17 @@
   font-size: 1.125rem;
 }
 
+.tela-auth .auth-base { width: min(100%, 560px); max-width: 560px; }
+
+@media (min-width: 720px) {
+  .tela-auth .auth-base { width: min(100%, 720px); max-width: 720px; gap: 22px; }
+  .auth-base .marca-auth { --marca-altura: 68px; }
+  .auth-base #conteudo { width: min(100%, 520px); gap: 16px; }
+  .auth-social { min-height: 72px; font-size: 1.125rem; }
+  .auth-email-link { font-size: 1rem; padding: 12px; }
+  .auth-legal { font-size: .9rem; }
+}
+
 /* Diz de cara em que porta a pessoa entrou. Duas telas de login quase
    idênticas sem rótulo seriam um convite a digitar a senha na errada. */
 .faixa-area {
@@ -250,19 +294,13 @@
 }
 
 .faixa-admin {
-  color: var(--destaque);
+  color: var(--texto-suave);
 }
 
 /* A porta da administração tem um fundo levemente distinto — reconhecer
    a área antes de ler o texto evita erro de digitar a senha na errada. */
 .tela-admin-auth {
-  background:
-    radial-gradient(
-      120% 90% at 50% 0%,
-      color-mix(in srgb, var(--destaque) 9%, transparent) 0%,
-      transparent 60%
-    ),
-    var(--fundo);
+  background: var(--fundo);
 }
 
 .rodape-auth {
@@ -401,7 +439,7 @@
   min-height: var(--barra-inferior);
   padding: 6px 2px;
   font-size: 0.625rem;
-  color: var(--texto-suave);
+  color: var(--texto-inverso-suave);
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -422,7 +460,8 @@
 }
 
 .app-nav a[aria-current="page"] {
-  color: var(--destaque);
+  color: var(--texto-inverso);
+  background: var(--lateral-2);
 }
 
 .app-lateral {
@@ -474,6 +513,7 @@
     padding: 18px 14px;
     background: var(--lateral);
     border-right: 1px solid var(--lateral-borda);
+    color: var(--texto-inverso);
   }
 
   /* No desktop a marca da plataforma mora no topo da coluna lateral —
@@ -481,6 +521,9 @@
   .app-lateral .marca-canto img {
     height: 30px;
   }
+
+  .app-lateral .marca-agendia-nome { color: var(--texto-inverso); }
+  .app-lateral .marca-agendia-lema { color: var(--texto-inverso-suave); }
 
   .app-lateral nav {
     display: flex;
@@ -495,19 +538,19 @@
     padding: 10px 12px;
     border-radius: var(--raio-sm);
     font-size: 0.9375rem;
-    color: var(--texto-suave);
+    color: var(--texto-inverso-suave);
     text-decoration: none;
   }
 
   .app-lateral nav a:hover {
     background: var(--lateral-2);
-    color: var(--texto);
+    color: var(--texto-inverso);
     text-decoration: none;
   }
 
   .app-lateral nav a[aria-current="page"] {
-    background: color-mix(in srgb, var(--destaque) 12%, transparent);
-    color: var(--destaque);
+    background: var(--lateral-2);
+    color: var(--texto-inverso);
     font-weight: 500;
   }
 
@@ -560,7 +603,7 @@
   margin-top: 4px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.75rem;
-  color: var(--destaque);
+  color: var(--borda-forte);
   overflow-wrap: anywhere;
 }
 
@@ -651,8 +694,8 @@
 }
 
 .passo-numero.pronto {
-  background: var(--destaque);
-  border-color: var(--destaque);
+  background: var(--borda-forte);
+  border-color: var(--borda-forte);
   color: var(--destaque-contraste);
 }
 
@@ -676,8 +719,8 @@
 }
 
 .opcao[aria-pressed="true"] {
-  border-color: var(--destaque);
-  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+  border-color: var(--borda-forte);
+  background: color-mix(in srgb, var(--borda-forte) 10%, transparent);
 }
 
 .opcao .nome {
@@ -717,8 +760,8 @@
 }
 
 .ficha[aria-pressed="true"] {
-  border-color: var(--destaque);
-  background: color-mix(in srgb, var(--destaque) 10%, transparent);
+  border-color: var(--borda-forte);
+  background: color-mix(in srgb, var(--borda-forte) 10%, transparent);
 }
 
 .ponto {
@@ -781,13 +824,13 @@
 }
 
 .dia-botao[aria-pressed="true"] {
-  border-color: var(--destaque);
-  background: color-mix(in srgb, var(--destaque) 10%, transparent);
-  color: var(--destaque);
+  border-color: var(--borda-forte);
+  background: color-mix(in srgb, var(--borda-forte) 10%, transparent);
+  color: var(--borda-forte);
 }
 
 .dia-botao[aria-pressed="true"] .numero {
-  color: var(--destaque);
+  color: var(--borda-forte);
 }
 
 /* grade de horários livres */
@@ -813,9 +856,9 @@
 }
 
 .horario[aria-pressed="true"] {
-  border-color: var(--destaque);
-  background: color-mix(in srgb, var(--destaque) 15%, transparent);
-  color: var(--destaque);
+  border-color: var(--borda-forte);
+  background: color-mix(in srgb, var(--borda-forte) 15%, transparent);
+  color: var(--borda-forte);
   font-weight: 500;
 }
 
@@ -884,15 +927,13 @@
   padding: 26px 18px 22px;
   border: 1px solid var(--borda);
   border-radius: var(--raio);
-  background:
-    radial-gradient(120% 120% at 50% 0%, color-mix(in srgb, var(--destaque) 10%, transparent) 0%, transparent 60%),
-    var(--superficie);
+  background: var(--superficie);
 }
 
 .vitrine-barbearia .logo-barbearia {
   padding: 8px;
   border-radius: var(--raio-sm);
-  background: color-mix(in srgb, var(--fundo) 55%, transparent);
+  background: var(--superficie-2);
 }
 
 .vitrine-barbearia h1 {
@@ -908,8 +949,13 @@
   transition: border-color 0.15s, background-color 0.15s;
 }
 
-.passo:has(.passo-numero:not(.pronto)) {
-  border-left-color: var(--destaque);
+.passo:has(.passo-numero:not(.pronto)) { border-left-color: transparent; }
+.pagina-publica .passo {
+  padding: 18px 0;
+  border: 0;
+  border-bottom: 1px solid var(--borda);
+  border-radius: 0;
+  background: transparent;
 }
 
 .passo-titulo {
@@ -934,15 +980,13 @@
   transform: scale(0.99);
 }
 
-.opcao[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px var(--destaque);
-}
+.opcao[aria-pressed="true"] { box-shadow: none; }
 
 .opcao[aria-pressed="true"]::after {
   content: "✓";
   margin-left: 8px;
   font-weight: 700;
-  color: var(--destaque);
+  color: var(--texto);
 }
 
 .opcao .preco {
@@ -950,8 +994,8 @@
   align-items: center;
   padding: 4px 10px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--destaque) 14%, transparent);
-  color: var(--destaque);
+  background: color-mix(in srgb, var(--borda-forte) 14%, transparent);
+  color: var(--texto);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -976,9 +1020,9 @@
   gap: 8px;
   margin-bottom: 14px;
   padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--destaque) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--borda-forte) 35%, transparent);
   border-radius: var(--raio-sm);
-  background: color-mix(in srgb, var(--destaque) 8%, transparent);
+  background: color-mix(in srgb, var(--borda-forte) 8%, transparent);
   font-size: 0.875rem;
   color: var(--texto-suave);
 }

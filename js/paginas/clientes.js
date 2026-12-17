@@ -76,7 +76,7 @@ export async function telaClientes({ container, ehAtual }) {
     el("div", { class: "cabecalho-tela" }, [
       el("div", {}, [
         el("h1", {}, maiuscula(T.clientes)),
-        el("p", {}, `${clientes.length} cadastrado(s) · quem não vem há mais de 30 dias fica marcado.`),
+        el("p", {}, `${clientes.length} cadastrado(s) — quem não vem há mais de 30 dias fica marcado.`),
       ]),
       el("button", { class: "btn btn-primario", type: "button", onclick: () => abrirForm(barbearia.id) }, `Novo ${T.cliente}`),
     ]),

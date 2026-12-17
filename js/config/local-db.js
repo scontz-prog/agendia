@@ -46,6 +46,11 @@ const CHAVE_VERSAO = "agendia:local:versao";
 const VERSAO_DADOS = 6;
 
 export const modoLocal = true;
+export class GoogleAuthProvider {}
+export class OAuthProvider { constructor(providerId) { this.providerId = providerId; } addScope() {} }
+export async function signInWithPopup() {
+  throw new Error("Apple e Google exigem a autenticação do Firebase. Use a conta de demonstração no modo local.");
+}
 export { CONTA_DEMO, CONTA_ADMIN };
 
 /* ================================================================== */

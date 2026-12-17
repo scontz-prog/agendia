@@ -217,8 +217,8 @@
     45deg,
     transparent,
     transparent 6px,
-    rgb(255 255 255 / 0.05) 6px,
-    rgb(255 255 255 / 0.05) 12px
+    rgb(52 64 42 / 0.07) 6px,
+    rgb(52 64 42 / 0.07) 12px
   );
   pointer-events: none;
 }
@@ -315,13 +315,13 @@
    único uso de cor forte na grade — se todo dia tivesse cor, nenhum
    teria. */
 .dia-mes.com-agendamento {
-  background: color-mix(in srgb, var(--destaque) 14%, transparent);
+  background: color-mix(in srgb, var(--borda-forte) 14%, transparent);
   color: var(--texto);
   font-weight: 600;
 }
 
 .dia-mes.com-agendamento:hover {
-  background: color-mix(in srgb, var(--destaque) 24%, transparent);
+  background: color-mix(in srgb, var(--borda-forte) 24%, transparent);
 }
 
 /* Hoje é contorno, não preenchimento: precisa ser localizável sem
@@ -331,8 +331,8 @@
 }
 
 .dia-mes.escolhido {
-  background: var(--destaque);
-  border-color: var(--destaque);
+  background: var(--borda-forte);
+  border-color: var(--borda-forte);
   color: var(--destaque-contraste);
   font-weight: 600;
 }
@@ -346,7 +346,7 @@
   font-size: 0.5625rem;
   font-weight: 600;
   line-height: 1;
-  color: var(--destaque);
+  color: var(--borda-forte);
 }
 
 .dia-mes.escolhido .quantos {

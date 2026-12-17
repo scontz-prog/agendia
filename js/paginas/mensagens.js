@@ -375,7 +375,7 @@ function conteudoBarra(painel, estado, modelo) {
   return el("div", { class: "entre" }, [
     el("span", { class: "pequeno" }, [
       el("b", {}, String(quantos)),
-      ` ${quantos === 1 ? "selecionado" : "selecionados"} · ${CANAIS[modelo.canal].nome}`,
+      ` ${quantos === 1 ? "selecionado" : "selecionados"} — ${CANAIS[modelo.canal].nome}`,
     ]),
     el(
       "button",

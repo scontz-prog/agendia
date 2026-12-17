@@ -14,14 +14,7 @@ import { limiteBarbeiros, plano as obterPlano } from "../config/planos.js";
 import { exigirContaAtiva } from "./situacao.js";
 
 export const CORES = [
-  "#eca202",
-  "#8e6bc8",
-  "#d14d8b",
-  "#e8643c",
-  "#45c98a",
-  "#c9a227",
-  "#3fa9c9",
-  "#e05252",
+  "#34402a",
 ];
 
 export async function listarBarbeiros(bid, { somenteAtivos = false } = {}) {

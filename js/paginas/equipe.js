@@ -140,7 +140,7 @@ function linha(pessoa, { souEu, barbeiro, barbeiros, barbearia }) {
       el("div", { class: "crescer" }, [
         el("p", { class: "truncar", style: { fontWeight: "500" } }, [
           pessoa.nome,
-          souEu ? el("span", { class: "pequeno fraco" }, " · você") : null,
+          souEu ? el("span", { class: "pequeno fraco" }, " — você") : null,
         ]),
         el("p", { class: "pequeno suave truncar" }, pessoa.email ?? ""),
         pessoa.papel === "barbeiro"

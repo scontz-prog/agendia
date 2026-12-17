@@ -26,6 +26,8 @@ import {
   entrar,
   cadastrar,
   recuperarSenha,
+  entrarComGoogle,
+  entrarComApple,
   observarSessao,
   contexto,
   sair,
@@ -83,6 +85,10 @@ function desenharPorHash() {
   else telaLogin();
 }
 
+function marcarModoAuth(modo) {
+  document.querySelector(".auth-base")?.setAttribute("data-mode", modo);
+}
+
 /* ------------------------------------------------------------------ */
 /* Aviso do modo atual                                                 */
 /* ------------------------------------------------------------------ */
@@ -102,6 +108,7 @@ function avisoModo() {
  * está — a tela diz o que aconteceu e oferece o caminho certo.
  */
 function telaPortaErrada() {
+  marcarModoAuth("aviso");
   render(
     conteudo,
     el("div", { class: "centro" }, [
@@ -163,7 +170,7 @@ function painelDemo() {
     ),
 
     el("p", { class: "fraco pequeno centro", style: { marginTop: "8px" } },
-      `${CONTA_DEMO.email} · senha ${CONTA_DEMO.senha}`),
+      `${CONTA_DEMO.email} — senha ${CONTA_DEMO.senha}`),
 
     // O atalho do administrador saiu daqui de propósito: ele agora mora
     // na porta dele, em admin-entrar.html.
@@ -188,6 +195,7 @@ function painelDemo() {
 /* Login                                                               */
 /* ------------------------------------------------------------------ */
 function telaLogin() {
+  marcarModoAuth("login");
   const erro = el("div", { class: "aviso aviso-erro oculto" });
 
   const form = el(
@@ -203,6 +211,7 @@ function telaLogin() {
           await comCarregamento(botao, "Entrando…", () =>
             entrar(dados.email, dados.senha),
           );
+          localStorage.setItem("agendia:ultimo-login", "email");
         } catch (falhou) {
           erro.textContent = mensagemDeErro(falhou);
           erro.classList.remove("oculto");
@@ -231,17 +240,51 @@ function telaLogin() {
     ],
   );
 
-  render(
-    conteudo,
-    avisoModo(),
-    el("h1", { style: { fontSize: "1.125rem" } }, "Entrar no painel"),
-    el("p", { class: "suave pequeno", style: { margin: "4px 0 20px" } },
-      "Acesse a agenda e a gestão do seu negócio."),
-    form,
-  );
+  const entrarSocial = (provedor) => async (evento) => {
+    erro.classList.add("oculto");
+    try {
+      const acao = provedor === "apple" ? entrarComApple : entrarComGoogle;
+      await comCarregamento(evento.currentTarget, "Conectando…", async () => {
+        const usuario = await acao();
+        localStorage.setItem("agendia:ultimo-login", provedor);
+        return usuario;
+      });
+    } catch (falhou) {
+      erro.textContent = mensagemDeErro(falhou);
+      erro.classList.remove("oculto");
+    }
+  };
+
+  const ultimoLogin = localStorage.getItem("agendia:ultimo-login");
+  const botaoApple = el("button", {
+    class: "btn btn-primario btn-bloco auth-social",
+    type: "button",
+    onclick: entrarSocial("apple"),
+  }, "Continuar com Apple", ultimoLogin === "apple" ? el("span", { class: "auth-last" }, "Último usado") : null);
+  const botaoGoogle = el("button", {
+    class: "btn btn-primario btn-bloco auth-social",
+    type: "button",
+    onclick: entrarSocial("google"),
+  }, "Continuar com Google", ultimoLogin === "google" ? el("span", { class: "auth-last" }, "Último usado") : null);
+  const botaoEmail = el("button", {
+    class: "auth-email-link",
+    type: "button",
+    onclick: () => {
+      conteudo.replaceChildren(avisoModo(), form,
+        el("a", { class: "auth-email-link", href: "#criar" }, "Criar conta com email"),
+        el("button", {
+        class: "auth-email-link auth-voltar", type: "button",
+        onclick: () => telaLogin(),
+      }, "Voltar"));
+      form.classList.add("auth-email-form");
+      form.querySelector("#email").focus();
+    },
+  }, "Continuar com email", ultimoLogin === "email" ? el("span", { class: "auth-last" }, "Último usado") : null);
+
+  render(conteudo, avisoModo(), erro, botaoApple, botaoGoogle, botaoEmail);
 
   render(extra, painelDemo());
-  render(rodape, "Ainda não tem conta? ", el("a", { href: "#criar" }, "Cadastre sua empresa"));
+  render(rodape, "");
 }
 
 async function pedirRecuperacao(email) {
@@ -261,6 +304,7 @@ async function pedirRecuperacao(email) {
 /* Criar conta                                                         */
 /* ------------------------------------------------------------------ */
 function telaCriarConta() {
+  marcarModoAuth("cadastro");
   const erro = el("div", { class: "aviso aviso-erro oculto" });
 
   const form = el(
@@ -335,6 +379,7 @@ function telaCriarConta() {
  * o formulário inteiro já responde na escolha.
  */
 function telaBarbearia(usuario) {
+  marcarModoAuth("cadastro");
   const erro = el("div", { class: "aviso aviso-erro oculto" });
   const previa = el("p", { class: "fraco pequeno", style: { marginTop: "6px" } });
   const titulo = el("h1", { style: { fontSize: "1.125rem" } });

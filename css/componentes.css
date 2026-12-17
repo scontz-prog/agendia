@@ -31,6 +31,8 @@
 .btn-primario {
   background: var(--destaque);
   color: var(--destaque-contraste);
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
 .btn-primario:not(:disabled):hover {
@@ -130,8 +132,8 @@
 
 .campo:focus {
   outline: none;
-  border-color: var(--destaque);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--destaque) 20%, transparent);
+  border-color: var(--borda-forte);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--borda-forte) 20%, transparent);
 }
 
 .campo:disabled {
@@ -194,7 +196,7 @@ select.campo {
 .marcador input[type="checkbox"] {
   width: 20px;
   height: 20px;
-  accent-color: var(--destaque);
+  accent-color: var(--borda-forte);
   flex-shrink: 0;
 }
 
@@ -301,7 +303,7 @@ select.campo {
 }
 
 .indicador dd.destaque {
-  color: var(--destaque);
+  color: var(--borda-forte);
 }
 
 .indicador .detalhe {
@@ -360,8 +362,8 @@ select.campo {
 /* A cor é o lembrete: o que não é fechado não entra no faturamento.  */
 /* ---------------------------------------------------------------- */
 .linha-pendente {
-  background: color-mix(in srgb, var(--erro) 7%, transparent);
-  box-shadow: inset 3px 0 0 var(--erro);
+  background: color-mix(in srgb, var(--texto-suave) 5%, transparent);
+  box-shadow: none;
 }
 
 /* ------------------------------------------------------------------ */
@@ -389,7 +391,7 @@ select.campo {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
-  accent-color: var(--destaque);
+  accent-color: var(--borda-forte);
   cursor: pointer;
 }
 
@@ -408,13 +410,13 @@ select.campo {
   background: var(--superficie-2);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.75rem;
-  color: var(--destaque);
+  color: var(--borda-forte);
   cursor: pointer;
 }
 
 .chip-variavel:hover {
-  border-color: var(--destaque);
-  background: color-mix(in srgb, var(--destaque) 12%, transparent);
+  border-color: var(--borda-forte);
+  background: color-mix(in srgb, var(--borda-forte) 12%, transparent);
 }
 
 /* Campo que só mostra. Guarda a altura e o alinhamento de um `.campo`
@@ -452,7 +454,7 @@ select.campo {
   border: 1px solid var(--borda);
   border-radius: var(--raio-sm);
   background: var(--superficie);
-  box-shadow: 0 -6px 20px rgb(0 0 0 / 0.25);
+  box-shadow: 0 -6px 20px rgb(52 64 42 / 0.2);
 }
 
 @media (max-width: 899px) {
@@ -536,7 +538,7 @@ select.campo {
 .modal-fundo {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.65);
+  background: rgb(52 64 42 / 0.4);
 }
 
 .modal-caixa {
@@ -625,7 +627,7 @@ select.campo {
   border-radius: var(--raio-sm);
   background: var(--superficie-3);
   font-size: 0.875rem;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  box-shadow: 0 8px 24px rgb(52 64 42 / 0.24);
   animation: subir 0.2s ease-out;
 }
 
@@ -678,6 +680,9 @@ select.campo {
   height: var(--marca-altura);
   width: auto;
   flex-shrink: 0;
+  filter: none;
+  box-shadow: none;
+  background: transparent;
 }
 
 .marca-agendia-texto {
@@ -687,11 +692,8 @@ select.campo {
   min-width: 0;
 }
 
-/* O NOME É OFF-WHITE, NÃO LARANJA.
-   O laranja é a cor de ação da interface: gasto no logotipo, que aparece
-   em toda tela, ele deixaria de significar "clique aqui" e a tela ficaria
-   carregada. O nome fica em off-white — que sobre verde escuro tem
-   presença de sobra — e o laranja se reserva ao lema, em dose pequena. */
+/* O nome usa Verde Vetiver. Laranja Tijolo fica reservado ao destaque
+   das ações principais, para manter o contraste entre marca e ação. */
 .marca-agendia-nome {
   font-family: "Outfit", var(--fonte);
   font-size: calc(var(--marca-altura) * 0.5);
@@ -707,19 +709,11 @@ select.campo {
   line-height: 1;
   white-space: nowrap;
 
-  /* cor sólida como base: se o navegador não recortar o gradiente no
-     texto, o nome sai off-white mesmo assim — nunca invisível */
+  /* Verde Vetiver sólido mantém o nome legível em fundos claros. */
   color: var(--texto);
 }
 
-@supports (-webkit-background-clip: text) or (background-clip: text) {
-  .marca-agendia-nome {
-    background: linear-gradient(180deg, #ffffff 0%, #eef5f1 45%, #c3d8ce 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-}
+.marca-agendia-nome { color: var(--marca); }
 
 .marca-agendia-lema {
   font-family: "Outfit", var(--fonte);
@@ -728,7 +722,7 @@ select.campo {
   letter-spacing: 0.28em;
   margin-right: -0.28em; /* mesma compensação do nome, ver acima */
   text-transform: uppercase;
-  color: var(--destaque);
+  color: var(--texto-suave);
   white-space: nowrap;
 }
 
@@ -914,8 +908,9 @@ select.campo {
    inteira não tem como colidir com nada. */
 .selo-local {
   padding: 4px 12px;
-  background: var(--alerta);
-  color: #241a00;
+  border: 1px solid var(--alerta);
+  background: color-mix(in srgb, var(--alerta) 16%, var(--fundo));
+  color: var(--marca);
   font-size: 0.6875rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -930,7 +925,7 @@ select.campo {
   width: 22px;
   height: 22px;
   border: 2px solid var(--borda-forte);
-  border-top-color: var(--destaque);
+  border-top-color: var(--borda-forte);
   border-radius: 50%;
   animation: girar 0.7s linear infinite;
 }
@@ -957,6 +952,29 @@ select.campo {
 .indicador dd.negativo {
   color: var(--erro);
 }
+
+/* Hierarquia numérica: valor primeiro, rótulo logo abaixo. */
+.indicador { display: flex; flex-direction: column; }
+.indicador dd { order: 1; margin: 0 0 4px; font-size: 1.8rem; }
+.indicador dt { order: 2; }
+
+/* A cor de ação fica nas chamadas principais; estados usam superfícies neutras. */
+.app-nav a[aria-current="page"], .app-lateral nav a[aria-current="page"],
+.faixa-admin, .chip-variavel, .caixa-link .url,
+.opcao[aria-pressed="true"], .ficha[aria-pressed="true"],
+.dia-botao[aria-pressed="true"], .dia-botao[aria-pressed="true"] .numero,
+.horario[aria-pressed="true"] { color: var(--texto); }
+.opcao[aria-pressed="true"], .ficha[aria-pressed="true"],
+.dia-botao[aria-pressed="true"], .horario[aria-pressed="true"] {
+  border-color: var(--borda-forte); background: var(--superficie-3); box-shadow: none;
+}
+.opcao[aria-pressed="true"]::after { color: var(--texto-suave); }
+.passo { border-left: 0; }
+.passo:has(.passo-numero:not(.pronto)) { border-left-color: transparent; }
+.vitrine-barbearia { background: var(--superficie); }
+.vitrine-barbearia .logo-barbearia { background: var(--superficie-2); }
+.recurso .icone { display: none; }
+.recurso { background: transparent; border: 0; border-bottom: 1px solid var(--borda); border-radius: 0; }
 
 /* Barras em pé, uma coluna por mês. Sem biblioteca de gráfico: a altura
    é uma porcentagem do maior valor do período, calculada no JS. */
@@ -1007,7 +1025,7 @@ select.campo {
 }
 
 .evolucao .barra.despesa {
-  background: var(--destaque);
+  background: var(--borda-forte);
 }
 
 .evolucao .rotulo-mes {
@@ -1060,7 +1078,7 @@ select.campo {
 }
 
 .legenda-evolucao .ponto.despesa {
-  background: var(--destaque);
+  background: var(--borda-forte);
 }
 
 /* ---------------------------------------------------------------- */
@@ -1136,7 +1154,7 @@ select.campo {
   padding-top: 6px;
   font-size: 1.0625rem;
   font-weight: 600;
-  color: var(--destaque);
+  color: var(--borda-forte);
 }
 
 .produto-corpo .btn {

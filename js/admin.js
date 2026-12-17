@@ -184,7 +184,7 @@ function desenhar() {
             el("div", { class: "item" }, [
               el("div", { class: "crescer" }, [
                 el("p", { style: { fontWeight: "500" } }, p.nome),
-                el("p", { class: "pequeno fraco" }, `${p.resumo} · ${moeda(p.precoCentavos)}/mês`),
+                el("p", { class: "pequeno fraco" }, `${p.resumo} — ${moeda(p.precoCentavos)}/mês`),
               ]),
               el("span", { class: "num" }, `${resumo.porPlano[p.id] ?? 0} conta(s)`),
             ]),
@@ -490,7 +490,7 @@ function cartaoConta(conta) {
     el("div", { class: "conta-dados" }, [
       el("span", {}, [
         el("b", {}, String(conta.qtdBarbeirosAtivos)),
-        ` ${conta.qtdBarbeirosAtivos === 1 ? T.profissional : T.profissionais} · plano ${rotuloLimite(conta.plano)}`,
+        ` ${conta.qtdBarbeirosAtivos === 1 ? T.profissional : T.profissionais} — plano ${rotuloLimite(conta.plano)}`,
       ]),
       el("span", {}, [
         el("b", {}, String(conta.qtdServicos)),
@@ -621,11 +621,11 @@ function linhaAdmin(a) {
       el("div", { class: "crescer" }, [
         el("p", { class: "truncar", style: { fontWeight: "500" } }, [
           a.nome ?? a.email ?? a.id,
-          souEu ? el("span", { class: "pequeno fraco" }, " · você") : null,
+          souEu ? el("span", { class: "pequeno fraco" }, " — você") : null,
         ]),
         el("p", { class: "pequeno suave truncar" }, a.email ?? a.id),
         el("p", { class: "pequeno fraco truncar" },
-          marcas.length ? marcas.join(" · ") : "Sem permissões especiais"),
+          marcas.length ? marcas.join(" — ") : "Sem permissões especiais"),
       ]),
 
       principal

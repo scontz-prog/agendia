@@ -149,7 +149,7 @@ export async function telaFinanceiro({ container, params, ehAtual }) {
                   el("div", { class: "crescer" }, [
                     el("p", { class: "truncar", style: { fontWeight: "500" } }, d.descricao),
                     el("p", { class: "pequeno fraco truncar" },
-                      `${categoria(d.categoria).emblema} ${categoria(d.categoria).nome}${d.observacoes ? ` · ${d.observacoes}` : ""}`),
+                      `${categoria(d.categoria).emblema} ${categoria(d.categoria).nome}${d.observacoes ? ` — ${d.observacoes}` : ""}`),
                   ]),
                   el("span", { class: "num", style: { fontWeight: "500", flexShrink: "0" } }, moeda(d.valorCentavos)),
                   ehGestor()
@@ -220,7 +220,7 @@ function graficoEvolucao(evolucao, mesAtual) {
       evolucao.map((e) => {
         const saldo = e.receita - e.despesa;
         return el("div", { class: `mes-coluna ${e.mes === mesAtual ? "atual" : ""}` }, [
-          el("div", { class: "barras", title: `Receita ${moeda(e.receita)} · Despesa ${moeda(e.despesa)}` }, [
+          el("div", { class: "barras", title: `Receita ${moeda(e.receita)} — Despesa ${moeda(e.despesa)}` }, [
             el("span", { class: "barra receita", style: { height: `${(e.receita / teto) * 100}%` } }),
             el("span", { class: "barra despesa", style: { height: `${(e.despesa / teto) * 100}%` } }),
           ]),

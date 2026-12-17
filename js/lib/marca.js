@@ -18,7 +18,7 @@
 
 import { el } from "./dom.js";
 
-const SIMBOLO = "assets/agendia-simbolo.webp";
+const SIMBOLO = "assets/agendia-simbolo-limpo.png";
 
 export const NOME_PRODUTO = "AGENDIA";
 export const LEMA_PRODUTO = "Organização e tempo";
@@ -120,7 +120,7 @@ export function avatarBarbeiro(barbeiro, { tamanho = 44 } = {}) {
       src: barbeiro.fotoUrl,
       alt: barbeiro.nome ?? "Barbeiro",
       class: "avatar",
-      style: { ...estilo, borderColor: barbeiro.cor ?? "var(--borda-forte)" },
+      style: { ...estilo, borderColor: "var(--borda-forte)" },
     });
   }
 
@@ -131,9 +131,9 @@ export function avatarBarbeiro(barbeiro, { tamanho = 44 } = {}) {
       "aria-hidden": "true",
       style: {
         ...estilo,
-        background: `${barbeiro?.cor ?? "#6d0300"}33`,
-        borderColor: barbeiro?.cor ?? "var(--borda-forte)",
-        color: barbeiro?.cor ?? "var(--texto-suave)",
+        background: "var(--superficie-2)",
+        borderColor: "var(--borda-forte)",
+        color: "var(--texto-suave)",
       },
     },
     iniciais(barbeiro?.nome),

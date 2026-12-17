@@ -64,7 +64,7 @@ export async function telaDashboard({ container, ehAtual }) {
       el("h2", { class: "secao-titulo" }, "Hoje"),
       el("dl", { class: "indicadores" }, [
         indicador("Agendamentos", String(h.total), `${h.aguardando} aguardando confirmação`),
-        indicador("Realizados", String(h.realizados), `${h.cancelados} cancelados · ${h.faltaram} faltas`),
+        indicador("Realizados", String(h.realizados), `${h.cancelados} cancelados — ${h.faltaram} faltas`),
         indicador("Previsto", moeda(h.previsto), "Se todos comparecerem", true),
         indicador("Já realizado", moeda(h.realizado), "Atendimentos concluídos"),
       ]),
@@ -113,7 +113,7 @@ export async function telaDashboard({ container, ehAtual }) {
         m.porBarbeiro,
 
         (r) => moeda(r.total),
-        (r) => `${r.quantidade} atend. · comissão ${moeda(r.comissao)}`,
+        (r) => `${r.quantidade} atend. — comissão ${moeda(r.comissao)}`,
       ),
     ]),
   );
@@ -231,14 +231,14 @@ function linhaAgendamento(a, barbearia, T) {
           height: "32px",
           flexShrink: "0",
           borderRadius: "2px",
-          background: a.barbeiroCor ?? "var(--borda-forte)",
+          background: "var(--borda-forte)",
         },
         "aria-hidden": "true",
       }),
       el("div", { class: "crescer" }, [
         el("p", { class: "truncar", style: { fontWeight: "500" } }, a.clienteNome),
         el("p", { class: "truncar pequeno suave" },
-          `${a.servicoNome} · ${a.barbeiroNome} · ${telefone(a.clienteTelefone)}`),
+          `${a.servicoNome} — ${a.barbeiroNome} — ${telefone(a.clienteTelefone)}`),
       ]),
       pendente
         ? el("span", { class: "etiqueta etiqueta-pendente" }, "Pendente")

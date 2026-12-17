@@ -18,6 +18,9 @@ import {
   onAuthStateChanged,
   sendPasswordResetEmail,
   exigirConfig,
+  GoogleAuthProvider,
+  OAuthProvider,
+  signInWithPopup,
 } from "../config/firebase.js";
 import { refUsuario, paraObjeto } from "./base.js";
 import { obterBarbearia } from "./barbearias.js";
@@ -47,6 +50,19 @@ export async function entrar(email, senha) {
   exigirConfig();
   const cred = await signInWithEmailAndPassword(auth, email, senha);
   return cred.user;
+}
+
+export async function entrarComGoogle() {
+  exigirConfig();
+  return (await signInWithPopup(auth, new GoogleAuthProvider())).user;
+}
+
+export async function entrarComApple() {
+  exigirConfig();
+  const provedor = new OAuthProvider("apple.com");
+  provedor.addScope("email");
+  provedor.addScope("name");
+  return (await signInWithPopup(auth, provedor)).user;
 }
 
 export async function cadastrar(nome, email, senha) {

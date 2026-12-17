@@ -220,7 +220,7 @@ function barraDeDias({ dia, hoje, expediente, agendamentos }) {
         el("p", { class: "dia" }, dataLonga(dia)),
         el("p", { class: "expediente" },
           expediente
-            ? `${expediente.abre} às ${expediente.fecha} · ${ativos} atendimento(s)`
+            ? `${expediente.abre} às ${expediente.fecha} — ${ativos} atendimento(s)`
             : "Fechado neste dia — encaixes ainda podem ser lançados"),
       ]),
       el("button", { class: "navegar", type: "button", "aria-label": "Próximo dia", onclick: () => ir(somarDias(dia, 1)) }, "›"),
@@ -363,12 +363,8 @@ function coluna(estado, barbeiro, { inicio, fim, altura, horas }) {
           style: {
             top: `${(a.inicioMin - inicio) * PPM}px`,
             height: `${Math.max(20, (a.fimMin - a.inicioMin) * PPM - 2)}px`,
-            ...(inativo
-              ? {}
-              : {
-                  background: `${barbeiro.cor}26`,
-                  borderLeft: `3px solid ${barbeiro.cor}`,
-                }),
+            background: "var(--superficie-2)",
+            border: "1px solid var(--borda)",
           },
           onclick: () => abrirDetalhe(estado, a),
         },
@@ -420,7 +416,7 @@ function abrirNovo(estado, barbeiroId, hora) {
     { class: "campo", name: "servicoId", required: true, onchange: atualizarFim },
     servicos.map((s) =>
       el("option", { value: s.id },
-        `${s.nome} — ${moeda(s.precoCentavos)} · ${duracao(s.duracaoMin)}`),
+        `${s.nome} — ${moeda(s.precoCentavos)} — ${duracao(s.duracaoMin)}`),
     ),
   );
 
@@ -588,7 +584,7 @@ function abrirDetalhe(estado, agendamento) {
         item("Horário", `${minutosParaHora(a.inicioMin)} — ${minutosParaHora(a.fimMin)} (${duracao(a.duracaoMin)})`),
         item("Valor", moeda(a.precoCentavos)),
         a.comissaoPercentual
-          ? item("Comissão", `${a.comissaoPercentual}% · ${moeda(Math.round((a.precoCentavos * a.comissaoPercentual) / 100))}`)
+          ? item("Comissão", `${a.comissaoPercentual}% — ${moeda(Math.round((a.precoCentavos * a.comissaoPercentual) / 100))}`)
           : null,
         item("Origem", a.origem === "publico" ? "Link público" : "Painel"),
       ]),

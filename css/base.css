@@ -26,67 +26,52 @@
 
 :root {
   /* ------------------------------------------------------------------
-     PALETA — verde escuro e laranja
+     PALETA AGENDIA
+       #F6F3EE  Branco Frasco — base clara
+       #34402A  Verde Vetiver — marca, textos e navegação
+       #D8492E  Laranja Tijolo — ação principal
 
-       #062A20  verde profundo ... fundo e menus
-       #0B3D2E  verde escuro ..... superfícies e marca
-       #F28C28  laranja .......... ação e destaque
-       off-white ................. texto
-
-     Os degraus entre #062A20 e #0B3D2E não são enfeite: sem eles,
-     cartão, campo e borda cairiam na mesma cor e a tela perderia
-     profundidade — tudo viraria uma chapa verde só.
-
-     O laranja aparece POUCO de propósito. Ele é o que diz "clique
-     aqui"; espalhado por toda parte deixa de significar isso e a tela
-     fica carregada. Regra prática: laranja no botão principal, no item
-     de menu ativo e no número que importa. Nada além disso.
+     Tons de apoio são misturas dessas três cores, para separar campos,
+     bordas e superfícies sem introduzir outra cor de marca.
      ------------------------------------------------------------------ */
 
   /* superfícies: degraus do fundo em direção ao verde da marca */
-  --fundo: #062a20;
-  --superficie: #0b3d2e;
-  --superficie-2: #0f4a38;
-  --superficie-3: #145844;
+  --fundo: #f6f3ee;
+  --superficie: #f6f3ee;
+  --superficie-2: color-mix(in srgb, #34402a 8%, #f6f3ee);
+  --superficie-3: color-mix(in srgb, #34402a 15%, #f6f3ee);
   /* Lateral e barra inferior: grafite levemente esverdeado. É cinza —
      dessaturado o bastante para o verde das telas respirar —, mas puxado
      para o verde da marca, para não parecer um pedaço de outro sistema
      colado ao lado. */
-  --lateral: #1c2422;
-  --lateral-2: #26302d;
-  --lateral-borda: #303c39;
-  --borda: #1b6a52;
-  --borda-forte: #2a8468;
+  --lateral: #34402a;
+  --lateral-2: color-mix(in srgb, #34402a 85%, #f6f3ee);
+  --lateral-borda: color-mix(in srgb, #34402a 65%, #f6f3ee);
+  --borda: color-mix(in srgb, #34402a 22%, #f6f3ee);
+  --borda-forte: color-mix(in srgb, #34402a 52%, #f6f3ee);
 
-  /* texto: off-white levemente esverdeado, para assentar no fundo */
-  --texto: #f2f7f4;
-  --texto-suave: #b6cfc4;
-  --texto-fraco: #83a598;
+  /* texto e marca em Verde Vetiver sobre o Branco Frasco */
+  --texto: #34402a;
+  --texto-suave: color-mix(in srgb, #34402a 82%, #f6f3ee);
+  --texto-fraco: color-mix(in srgb, #34402a 65%, #f6f3ee);
+  --texto-inverso: #f6f3ee;
+  --texto-inverso-suave: color-mix(in srgb, #f6f3ee 80%, #34402a);
 
   /* marca */
-  --marca: #0b3d2e;
-  --marca-escura: #062a20;
-  --destaque: #f28c28;
-  --destaque-claro: #ffa64d;
-  --destaque-contraste: #1a0d00;
+  --marca: #34402a;
+  --marca-escura: #34402a;
+  --destaque: #d8492e;
+  --destaque-claro: #d8492e;
+  --destaque-contraste: #f6f3ee;
 
   /* ------------------------------------------------------------------
-     ESTADOS
-     O verde da interface é fundo, não semântica — por isso o verde de
-     "realizado" precisa ser bem mais claro e saturado que o da paleta,
-     senão some dentro do próprio fundo.
-
-     O vermelho de perigo é distinto do laranja de ação: se fossem
-     parecidos, "cancelar" e "confirmar" ficariam do mesmo tom.
+     Estados usam as cores da paleta; o texto e o ícone completam a
+     distinção para que o significado não dependa apenas da cor.
      ------------------------------------------------------------------ */
-  --sucesso: #5ee9a0;
-  --alerta: #f28c28;
-  /* O vermelho é claro assim porque precisa passar 4,5:1 também sobre as
-     superfícies mais claras (#0F4A38, #145844), não só sobre o fundo. Um
-     vermelho mais fechado ficava legível no fundo e sumia dentro do
-     cartão — justamente onde a pendência aparece. */
-  --erro: #ff9d94;
-  --info: #7dd3c0;
+  --sucesso: #34402a;
+  --alerta: #34402a;
+  --erro: #34402a;
+  --info: #34402a;
 
   /* medidas */
   --raio: 12px;
@@ -98,7 +83,7 @@
   --fonte: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 *,
@@ -119,11 +104,7 @@ body {
      brilhos muito diluídos — verde da marca em cima, laranja embaixo —
      dão profundidade sem que nenhuma cor nova entre na paleta. O
      `fixed` evita que a mancha "role" junto com o conteúdo. */
-  background:
-    radial-gradient(120% 80% at 50% -10%, color-mix(in srgb, var(--superficie) 85%, transparent) 0%, transparent 62%),
-    radial-gradient(90% 60% at 85% 105%, color-mix(in srgb, var(--destaque) 7%, transparent) 0%, transparent 60%),
-    var(--fundo);
-  background-attachment: fixed;
+  background: var(--fundo);
   color: var(--texto);
   font-family: var(--fonte);
   font-size: 16px;
@@ -154,7 +135,7 @@ button {
 }
 
 a {
-  color: var(--destaque);
+  color: var(--texto-suave);
   text-decoration: none;
 }
 
@@ -186,9 +167,23 @@ h3 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--destaque);
+  outline: 2px solid var(--borda-forte);
   outline-offset: 2px;
 }
+
+/* Cor de ação reservada aos botões principais. */
+.heroi .selo, .indicador dd.destaque,
+.chip-variavel, .caixa-link .url, .vitrine-barbearia .preco,
+.destaque { color: var(--texto); }
+.app-nav a { color: var(--texto-inverso-suave); }
+.app-nav a[aria-current="page"], .app-lateral nav a[aria-current="page"] {
+  color: var(--texto-inverso);
+  background: var(--lateral-2);
+}
+.btn-primario { background: var(--destaque); color: var(--destaque-contraste); }
+.btn-primario:not(:disabled):hover { background: var(--destaque-claro); }
+.campo:focus { border-color: var(--borda-forte); box-shadow: none; }
+.marcador input[type="checkbox"], .caixa-selecao { accent-color: var(--borda-forte); }
 
 /* ---------------------------------------------------------------- */
 /* utilitários                                                       */
@@ -219,7 +214,7 @@ h3 {
 }
 
 .destaque {
-  color: var(--destaque);
+  color: var(--texto);
 }
 
 .truncar {

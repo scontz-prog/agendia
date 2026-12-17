@@ -52,7 +52,7 @@ export function campoImagem({
     );
     botaoRemover.classList.toggle("oculto", !atual);
     situacao.textContent = atual
-      ? `Guardada · ${formatarTamanho(tamanhoDe(atual))}`
+      ? `Guardada — ${formatarTamanho(tamanhoDe(atual))}`
       : dica;
   }
 

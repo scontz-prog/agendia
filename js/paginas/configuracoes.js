@@ -834,7 +834,7 @@ function secaoBloqueios(barbearia, barbeiros, bloqueios, hoje) {
               el("div", { class: "item", style: { paddingInline: "0" } }, [
                 el("div", { class: "crescer" }, [
                   el("p", { class: "pequeno", style: { fontWeight: "500" } },
-                    `${dataCurta(b.dia)} · ${minutosParaHora(b.inicioMin)} às ${minutosParaHora(b.fimMin)}`),
+                    `${dataCurta(b.dia)} — ${minutosParaHora(b.inicioMin)} às ${minutosParaHora(b.fimMin)}`),
                   el("p", { class: "pequeno suave" },
                     [
                       b.barbeiroId

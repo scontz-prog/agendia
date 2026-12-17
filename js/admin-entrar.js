@@ -195,7 +195,7 @@ function atalhoDemo() {
       "Entrar como administrador",
     ),
     el("p", { class: "fraco pequeno centro", style: { marginTop: "8px" } },
-      `${CONTA_ADMIN.email} · senha ${CONTA_ADMIN.senha}`),
+      `${CONTA_ADMIN.email} — senha ${CONTA_ADMIN.senha}`),
     el(
       "button",
       {
