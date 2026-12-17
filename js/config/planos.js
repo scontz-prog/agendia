@@ -20,21 +20,21 @@ export const PLANOS = {
   basico: {
     id: "basico",
     nome: "Básico",
-    precoCentavos: 3000,
+    precoCentavos: 2990,
     maxBarbeiros: 1,
     resumo: "1 profissional, agenda e link de agendamento",
   },
   profissional: {
     id: "profissional",
     nome: "Profissional",
-    precoCentavos: 5000,
+    precoCentavos: 4990,
     maxBarbeiros: 5,
     resumo: "Até 5 profissionais, relatórios e controle financeiro",
   },
   premium: {
     id: "premium",
     nome: "Premium",
-    precoCentavos: 8000,
+    precoCentavos: 7990,
     maxBarbeiros: null, // sem limite
     resumo: "Profissionais ilimitados, comissões e relatórios avançados",
   },
