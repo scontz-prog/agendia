@@ -58,6 +58,13 @@ export async function telaDashboard({ container, ehAtual }) {
         { class: "btn btn-primario", type: "button", onclick: () => irPara("/agenda") },
         "Abrir agenda",
       ),
+      perfil.papel !== "barbeiro"
+        ? el("button", {
+            class: "btn btn-secundario",
+            type: "button",
+            onclick: () => irPara("/barbeiros"),
+          }, `Gerenciar ${T.profissionais.toLowerCase()}`)
+        : null,
     ]),
 
     el("section", { class: "secao" }, [

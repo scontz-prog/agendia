@@ -117,11 +117,11 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  body.rolagem-elastica { animation: acomodar-rolagem 300ms ease-out; }
+  body.rolagem-elastica { animation: acomodar-rolagem 340ms cubic-bezier(.2,.75,.25,1); }
   @keyframes acomodar-rolagem {
     0% { transform: translateY(0); }
-    38% { transform: translateY(-4px); }
-    72% { transform: translateY(1px); }
+    34% { transform: translateY(-6px); }
+    68% { transform: translateY(2px); }
     100% { transform: translateY(0); }
   }
 }
@@ -275,4 +275,3 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
-

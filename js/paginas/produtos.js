@@ -23,6 +23,9 @@ import { PERFIL_PRODUTO } from "../lib/imagem.js";
 import { recarregarRota } from "../lib/router.js";
 import { contexto, ehGestor } from "../dados/sessao.js";
 import { listarProdutos, salvarProduto, excluirProduto } from "../dados/produtos.js";
+import { linkWhatsApp } from "../dados/mensagens.js";
+
+const pedidosPorBarbearia = new Map();
 
 export async function telaProdutos({ container, ehAtual }) {
   const { barbearia } = contexto();
@@ -32,6 +35,8 @@ export async function telaProdutos({ container, ehAtual }) {
   if (!ehAtual()) return;
 
   const gestor = ehGestor();
+  if (!pedidosPorBarbearia.has(barbearia.id)) pedidosPorBarbearia.set(barbearia.id, new Map());
+  const solicitados = pedidosPorBarbearia.get(barbearia.id);
   const novo = () =>
     el("button", { class: "btn btn-primario", type: "button", onclick: () => abrirForm(barbearia.id) },
       "Novo produto");
@@ -56,12 +61,13 @@ export async function telaProdutos({ container, ehAtual }) {
       : el(
           "div",
           { class: "catalogo" },
-          produtos.map((p) => cartao(barbearia.id, p, gestor)),
+        produtos.map((p) => cartao(barbearia.id, p, gestor, solicitados, barbearia, produtos)),
         ),
+    gestor ? painelSolicitacao(barbearia, produtos, solicitados) : null,
   );
 }
 
-function cartao(bid, p, gestor) {
+function cartao(bid, p, gestor, solicitados, barbearia, produtos) {
   return el("article", { class: `produto ${p.ativo ? "" : "inativo"}` }, [
     el("div", { class: "produto-foto" }, [
       p.fotoUrl
@@ -73,11 +79,80 @@ function cartao(bid, p, gestor) {
       el("h3", {}, p.nome),
       p.descricao ? el("p", { class: "pequeno suave" }, p.descricao) : null,
       el("p", { class: "preco num" }, moeda(p.precoCentavos)),
+      el("p", { class: "pequeno suave" }, p.estoque == null ? "Estoque não informado" : `${p.estoque} em estoque`),
+      p.ativo && Number(p.estoque) > 0
+        ? el("div", { class: "produto-solicitar" }, [
+            el("label", { class: "pequeno", for: `qtd-${p.id}` }, "Quantidade"),
+            el("input", {
+              class: "campo",
+              id: `qtd-${p.id}`,
+              type: "number",
+              min: 1,
+              max: p.estoque,
+              step: 1,
+              value: solicitados.get(p.id) ?? 1,
+              "aria-label": `Quantidade de ${p.nome}`,
+              oninput: (e) => {
+                if (!solicitados.has(p.id)) return;
+                const quantidade = Math.floor(Number(e.target.value));
+                if (quantidade > 0) solicitados.set(p.id, Math.min(quantidade, p.estoque));
+                else solicitados.delete(p.id);
+                const botao = e.target.closest(".produto-solicitar")?.querySelector("button");
+                if (botao) {
+                  botao.textContent = solicitados.has(p.id) ? "Remover" : "Adicionar";
+                  botao.classList.toggle("btn-secundario", solicitados.has(p.id));
+                  botao.classList.toggle("btn-fantasma", !solicitados.has(p.id));
+                }
+                const painel = document.getElementById("solicitacao-produtos");
+                if (painel) painel.replaceWith(painelSolicitacao(barbearia, produtos, solicitados));
+              },
+            }),
+            el("button", {
+              class: `btn ${solicitados.has(p.id) ? "btn-secundario" : "btn-fantasma"} btn-mini`,
+              type: "button",
+              onclick: () => {
+                if (solicitados.has(p.id)) {
+                  solicitados.delete(p.id);
+                  recarregarRota();
+                  return;
+                }
+                const campo = document.getElementById(`qtd-${p.id}`);
+                const quantidade = Math.floor(Number(campo?.value));
+                if (!quantidade || quantidade < 1) return;
+                solicitados.set(p.id, Math.min(quantidade, p.estoque));
+                recarregarRota();
+              },
+            }, solicitados.has(p.id) ? "Remover" : "Adicionar"),
+          ])
+        : null,
       gestor
         ? el("button", { class: "btn btn-secundario btn-mini", type: "button", onclick: () => abrirForm(bid, p) },
             "Editar")
         : null,
     ]),
+  ]);
+}
+
+function painelSolicitacao(barbearia, produtos, solicitados) {
+  const numero = String(barbearia.whatsapp ?? barbearia.telefone ?? "").replace(/\D/g, "");
+  const pedido = [...solicitados].map(([id, quantidade]) => {
+    const produto = produtos.find((p) => p.id === id && p.ativo && Number(p.estoque) >= quantidade);
+    return produto ? { produto, quantidade } : null;
+  }).filter(Boolean);
+  const link = numero.length >= 10 && pedido.length
+    ? linkWhatsApp(numero, `Olá! Gostaria de solicitar a separação destes produtos:\n\n${pedido.map(({ produto, quantidade }) => `• ${produto.nome} — ${quantidade}`).join("\n")}\n\nPode confirmar a disponibilidade?`)
+    : null;
+
+  return el("section", { class: "solicitacao-produtos", id: "solicitacao-produtos" }, [
+    el("h2", {}, "Solicitação pelo WhatsApp"),
+    el("p", { class: "pequeno suave" }, "O pedido será enviado para confirmação. O estoque não muda até a venda ser confirmada."),
+    pedido.length
+      ? el("ul", { class: "solicitacao-lista" }, pedido.map(({ produto, quantidade }) =>
+          el("li", {}, `${produto.nome} — ${quantidade} ${quantidade === 1 ? "unidade" : "unidades"}`)))
+      : el("p", { class: "pequeno" }, "Adicione produtos disponíveis no estoque para montar o pedido."),
+    link
+      ? el("a", { class: "btn btn-primario", href: link, target: "_blank", rel: "noopener noreferrer" }, "Continuar no WhatsApp")
+      : el("button", { class: "btn btn-primario", type: "button", disabled: true }, numero.length < 10 ? "Cadastre o WhatsApp nas configurações" : "Adicione produtos ao pedido"),
   ]);
 }
 
@@ -123,6 +198,15 @@ function abrirForm(bid, produto = null) {
         name: "ordem",
         type: "number",
         value: produto?.ordem ?? 0,
+      })),
+      grupo("Quantidade em estoque", el("input", {
+        class: "campo",
+        name: "estoque",
+        type: "number",
+        min: 0,
+        step: 1,
+        required: true,
+        value: produto ? (produto.estoque ?? "") : 0,
       })),
     ]),
 

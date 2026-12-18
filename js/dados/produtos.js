@@ -1,11 +1,9 @@
 /**
  * Produtos à venda no balcão: pomada, shampoo, esmalte, o que for.
  *
- * É VITRINE, NÃO É LOJA
- * Não há carrinho, estoque nem pagamento. O catálogo existe para o
- * cliente ver o que o estabelecimento vende antes de chegar lá, e para a
- * equipe ter o preço à mão. Vender de verdade exigiria pagamento,
- * entrega e devolução — três problemas que não se resolvem de lado.
+ * O catálogo registra também o saldo físico. Solicitações pelo WhatsApp
+ * consultam esse saldo, mas não o alteram: só uma venda confirmada deve
+ * baixar o estoque.
  *
  * A FOTO MORA NO DOCUMENTO
  * Mesmo caminho da logo e da foto do profissional: a imagem é reduzida no
@@ -38,6 +36,7 @@ function normalizar(dados) {
     // aparecem no balcão, e "R$ 0,00" é mais honesto do que esconder.
     precoCentavos: Math.max(0, paraCentavos(dados.preco)),
     fotoUrl: dados.fotoUrl ?? null,
+    estoque: Math.max(0, Math.floor(Number(dados.estoque) || 0)),
     ativo: dados.ativo !== false,
     ordem: Number(dados.ordem) || 0,
   };

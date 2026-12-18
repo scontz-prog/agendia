@@ -394,6 +394,8 @@ service cloud.firestore {
                               && texto(request.resource.data.nome, 2)
                               && request.resource.data.precoCentavos is int
                               && request.resource.data.precoCentavos >= 0
+                              && request.resource.data.estoque is int
+                              && request.resource.data.estoque >= 0
                               && imagemOk(request.resource.data.get('fotoUrl', null));
         allow delete: if gestorAtivo(bid);
       }

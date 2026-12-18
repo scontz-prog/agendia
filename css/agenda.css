@@ -1,7 +1,7 @@
 /* =====================================================================
    agenda.css — grade horário × barbeiro
-   No celular as colunas rolam na horizontal com a régua de horas fixa
-   à esquerda; no desktop cabem todas na tela.
+   No celular a grade concentra sua rolagem nas colunas profissionais;
+   ela não desloca o restante da página.
    ===================================================================== */
 
 .agenda-barra {
@@ -50,6 +50,9 @@
 .grade {
   position: relative;
   overflow-x: auto;
+  max-width: 100%;
+  min-width: 0;
+  overscroll-behavior-x: contain;
   background: var(--superficie);
   border: 1px solid var(--borda);
   border-radius: var(--raio);
@@ -59,6 +62,7 @@
 .grade-interna {
   display: flex;
   min-width: min-content;
+  width: max-content;
 }
 
 /* régua de horas — fica colada à esquerda enquanto as colunas rolam */

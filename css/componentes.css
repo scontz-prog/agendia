@@ -24,15 +24,17 @@
   white-space: nowrap;
 }
 
-/* Retorno tátil discreto ao pressionar, sem alterar a hierarquia visual. */
+/* Retorno tátil consistente em botões nativos e componentes da interface. */
 button:not(:disabled):active,
 .btn:not(:disabled):active {
-  animation: toque-botao 220ms ease-out;
+  animation: toque-botao 360ms ease-out;
+  transform-origin: center;
 }
 
 @keyframes toque-botao {
   0% { transform: scale(1); }
-  42% { transform: scale(0.97); }
+  28% { transform: scale(0.94); }
+  62% { transform: scale(1.035); }
   100% { transform: scale(1); }
 }
 
@@ -77,11 +79,8 @@ button:not(:disabled):active,
   color: var(--texto);
 }
 
-/* Sair usa o mesmo desenho dos demais botões da barra — mesma altura,
-   mesma borda, mesmo raio. Antes era o único com contorno vermelho, e
-   destoava de tudo à volta. O vermelho ficou só no hover: aparece na
-   intenção de clicar, que é quando a informação "isto encerra a sessão"
-   é útil, sem pintar de alerta uma barra que fica na tela o dia inteiro. */
+/* Sair mantém o formato dos outros controles do topo, com a cor tijolo
+   para deixar clara a ação de encerrar a sessão. */
 .btn-sair {
   display: inline-flex;
   align-items: center;
@@ -89,10 +88,10 @@ button:not(:disabled):active,
   gap: 7px;
   min-height: 40px;
   padding: 8px 16px;
-  border: 1px solid var(--borda);
+  border: 1px solid color-mix(in srgb, #d8492e 55%, transparent);
   border-radius: var(--raio-sm);
-  background: var(--superficie-2);
-  color: var(--texto);
+  background: color-mix(in srgb, #d8492e 10%, var(--superficie));
+  color: #a63825;
   font-size: 0.875rem;
   font-weight: 500;
   transition:
@@ -102,9 +101,9 @@ button:not(:disabled):active,
 }
 
 .btn-sair:hover {
-  background: color-mix(in srgb, var(--erro) 16%, var(--superficie-2));
-  border-color: color-mix(in srgb, var(--erro) 55%, transparent);
-  color: var(--erro);
+  background: color-mix(in srgb, #d8492e 18%, var(--superficie));
+  border-color: #d8492e;
+  color: #a63825;
 }
 
 .btn-perigo {
@@ -1179,3 +1178,15 @@ select.campo {
   margin-top: 10px;
 }
 
+.produto-solicitar {
+  display: grid;
+  grid-template-columns: 1fr 76px;
+  align-items: end;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+.produto-solicitar label { grid-column: 1 / -1; }
+.produto-solicitar .campo { min-width: 0; min-height: 40px; padding: 8px; }
+.produto-solicitar .btn { margin: 0; padding-inline: 8px; }
+.solicitacao-produtos { display: grid; gap: 8px; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--borda); }
+.solicitacao-lista { padding-left: 20px; }
