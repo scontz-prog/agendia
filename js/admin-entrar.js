@@ -41,7 +41,7 @@ observarSessao(async (ctx) => {
 /* Login                                                               */
 /* ------------------------------------------------------------------ */
 function telaLogin() {
-  const erro = el("div", { class: "aviso aviso-erro oculto" });
+  const erro = el("div", { class: "aviso aviso-erro oculto", role: "alert", "aria-live": "polite" });
 
   const form = el(
     "form",
@@ -211,3 +211,4 @@ function atalhoDemo() {
     ),
   ]);
 }
+

@@ -145,10 +145,11 @@ export async function comCarregamento(botao, textoOcupado, tarefa) {
 export function mensagemDeErro(erro) {
   const codigo = erro?.code ?? "";
   const mapa = {
-    "auth/invalid-credential": "E-mail ou senha incorretos.",
-    "auth/invalid-login-credentials": "E-mail ou senha incorretos.",
-    "auth/wrong-password": "E-mail ou senha incorretos.",
-    "auth/user-not-found": "Não encontramos uma conta com esse e-mail.",
+    "auth/invalid-credential": "E-mail ou senha inválidos. Confira os dados e tente novamente.",
+    "auth/invalid-login-credentials": "E-mail ou senha inválidos. Confira os dados e tente novamente.",
+    "auth/wrong-password": "E-mail ou senha inválidos. Confira os dados e tente novamente.",
+    "auth/invalid-password": "E-mail ou senha inválidos. Confira os dados e tente novamente.",
+    "auth/user-not-found": "E-mail ou senha inválidos. Confira os dados e tente novamente.",
     "auth/email-already-in-use": "Já existe uma conta com esse e-mail.",
     "auth/weak-password": "A senha precisa ter ao menos 6 caracteres.",
     "auth/invalid-email": "E-mail inválido.",
@@ -161,3 +162,4 @@ export function mensagemDeErro(erro) {
   };
   return mapa[codigo] ?? erro?.message ?? "Não foi possível concluir a operação.";
 }
+

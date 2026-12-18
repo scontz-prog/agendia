@@ -19,8 +19,26 @@
   transition:
     background-color 0.15s,
     border-color 0.15s,
-    opacity 0.15s;
+    opacity 0.15s,
+    transform 0.12s ease-out;
   white-space: nowrap;
+}
+
+/* Retorno tátil discreto ao pressionar, sem alterar a hierarquia visual. */
+button:not(:disabled):active,
+.btn:not(:disabled):active {
+  animation: toque-botao 220ms ease-out;
+}
+
+@keyframes toque-botao {
+  0% { transform: scale(1); }
+  42% { transform: scale(0.97); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  .btn:not(:disabled):active { animation: none; }
 }
 
 .btn:disabled {
@@ -1160,3 +1178,4 @@ select.campo {
 .produto-corpo .btn {
   margin-top: 10px;
 }
+

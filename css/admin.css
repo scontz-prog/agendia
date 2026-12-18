@@ -8,6 +8,9 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .topo-admin {
@@ -24,6 +27,7 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 56px;
+  min-width: 0;
 }
 
 .topo-admin .marca {
@@ -70,6 +74,8 @@
    e o e-mail do administrador empurrava a página para fora da tela. */
 .topo-admin .linha {
   min-width: 0;
+  flex-shrink: 1;
+  gap: 8px;
 }
 
 #admin-usuario {
@@ -77,16 +83,23 @@
   max-width: 38vw;
 }
 
-@media (max-width: 420px) {
-  /* no celular a etiqueta "administração" e o e-mail dão lugar ao essencial */
+@media (max-width: 560px) {
+  /* No celular, a etiqueta e o e-mail dão lugar ao essencial. */
   .topo-admin .marca .etiqueta,
   #admin-usuario {
     display: none;
+  }
+
+  .topo-admin .btn-sair {
+    padding-inline: 10px;
   }
 }
 
 .conteudo-admin {
   flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   padding-top: 20px;
   padding-bottom: 40px;
 }
@@ -94,10 +107,14 @@
 /* --- lista de contas ---------------------------------------------- */
 .contas {
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
 .conta {
+  min-width: 0;
+  max-width: 100%;
   padding: 14px;
 }
 
@@ -106,7 +123,10 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
 }
+
+.conta-topo > .crescer { min-width: 0; }
 
 .conta-nome {
   font-size: 1rem;
@@ -150,12 +170,17 @@
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--borda);
+  min-width: 0;
 }
 
 .conta-acoes select {
-  width: auto;
-  min-width: 150px;
+  flex: 1 1 150px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
+
+.conta-acoes .btn { white-space: normal; }
 
 /* Conta esperando aprovação. Borda laranja e não vermelha: pendente não
    é problema, é fila — e é o cartão em que se age, não o que se evita. */
@@ -200,10 +225,15 @@
 
 .filtro-botoes {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
   gap: 6px;
 }
 
 .filtro-botoes button {
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--borda);
@@ -225,3 +255,4 @@
   margin: 60px auto;
   text-align: center;
 }
+

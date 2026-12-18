@@ -96,10 +96,12 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: auto;
 }
 
 body {
   min-height: 100dvh;
+  overscroll-behavior-y: auto;
   /* Verde chapado do topo ao rodapé fica pesado numa tela cheia. Dois
      brilhos muito diluídos — verde da marca em cima, laranja embaixo —
      dão profundidade sem que nenhuma cor nova entre na paleta. O
@@ -112,6 +114,16 @@ body {
   -webkit-font-smoothing: antialiased;
   /* respeita o notch e a barra de gestos do celular */
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.rolagem-elastica { animation: acomodar-rolagem 300ms ease-out; }
+  @keyframes acomodar-rolagem {
+    0% { transform: translateY(0); }
+    38% { transform: translateY(-4px); }
+    72% { transform: translateY(1px); }
+    100% { transform: translateY(0); }
+  }
 }
 
 img,
@@ -263,3 +275,4 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
