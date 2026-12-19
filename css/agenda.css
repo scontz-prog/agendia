@@ -362,3 +362,36 @@
     display: none;
   }
 }
+
+.calendario-grade { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.agenda-mobile { display: none; }
+
+@media (max-width: 899px) {
+  .grade { display: none; }
+  .agenda-mobile { display: grid; gap: 12px; min-width: 0; }
+  .agenda-mobile-profissional {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--borda);
+    border-radius: var(--raio);
+    background: var(--superficie);
+  }
+  .agenda-mobile-titulo { display: flex; align-items: center; gap: 8px; font-size: 1rem; }
+  .agenda-mobile-atendimento {
+    display: grid;
+    gap: 3px;
+    padding: 12px;
+    text-align: left;
+    color: var(--texto);
+    background: var(--superficie-2);
+    border: 1px solid var(--borda);
+    border-radius: var(--raio-sm);
+    overflow-wrap: anywhere;
+  }
+  .agenda-mobile-atendimento small { color: var(--texto-fraco); }
+  .agenda-mobile summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
+  .agenda-mobile-horarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .agenda-mobile-horarios .btn { min-width: 0; padding-inline: 4px; }
+}

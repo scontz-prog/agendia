@@ -53,6 +53,7 @@ export async function telaDashboard({ container, ehAtual }) {
         el("h1", {}, "Visão geral"),
         el("p", {}, dataLonga(hoje)),
       ]),
+      el("div", { class: "acoes-rapidas" }, [
       el(
         "button",
         { class: "btn btn-primario", type: "button", onclick: () => irPara("/agenda") },
@@ -65,6 +66,7 @@ export async function telaDashboard({ container, ehAtual }) {
             onclick: () => irPara("/barbeiros"),
           }, `Gerenciar ${T.profissionais.toLowerCase()}`)
         : null,
+      ]),
     ]),
 
     el("section", { class: "secao" }, [

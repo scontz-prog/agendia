@@ -44,6 +44,7 @@ import { bloqueado } from "./bloqueios.js";
 import { horaParaMinutos, diaDaSemana, digitos } from "../lib/formato.js";
 import { jaPassou, agoraNaBarbearia } from "../lib/fuso.js";
 import { exigirContaAtiva } from "./situacao.js";
+import { calcularHorariosLivres } from "../lib/horarios.js";
 
 export const STATUS = ["agendado", "confirmado", "realizado", "cancelado", "faltou"];
 
@@ -116,23 +117,15 @@ export function horariosDisponiveis({
   const fecha = horaParaMinutos(expediente.fecha);
   const timezone = barbearia.timezone ?? "America/Sao_Paulo";
 
-  const ocupados = new Set(
-    reservas
-      .filter((r) => r.barbeiroId === barbeiroId)
-      .map((r) => Number(String(r.id).split("__")[2])),
-  );
+  const intervalos = reservas
+    .filter((r) => r.barbeiroId === barbeiroId && (!r.dia || r.dia === dia))
+    .map((r) => Number(String(r.id).split("__").at(-1)))
+    .filter((m) => Number.isFinite(m) && m >= 0 && m < 1440)
+    .map((inicio) => ({ inicio, fim: inicio + PASSO_MIN }));
 
-  const livres = [];
-  for (let inicio = abre; inicio + duracaoMin <= fecha; inicio += PASSO_MIN) {
-    const fim = inicio + duracaoMin;
-
-    if (!incluirPassado && jaPassou(dia, inicio, timezone)) continue;
-    if (blocosOcupados(inicio, duracaoMin).some((m) => ocupados.has(m))) continue;
-    if (bloqueado(bloqueios, barbeiroId, inicio, fim)) continue;
-
-    livres.push(inicio);
-  }
-  return livres;
+  return calcularHorariosLivres({ abre, fecha, duracao: duracaoMin, intervalos, passo: PASSO_MIN })
+    .filter((inicio) => (incluirPassado || !jaPassou(dia, inicio, timezone)) &&
+      !bloqueado(bloqueios, barbeiroId, inicio, inicio + duracaoMin));
 }
 
 /* ------------------------------------------------------------------ */
@@ -252,11 +245,14 @@ function blocosDe(agendamento) {
 }
 
 async function liberarBlocos(bid, agendamento) {
-  await Promise.all(
-    blocosDe(agendamento).map((m) =>
-      deleteDoc(refReserva(bid, chaveReserva(agendamento.barbeiroId, agendamento.dia, m))),
-    ),
-  );
+  const refs = blocosDe(agendamento).map((m) =>
+    refReserva(bid, chaveReserva(agendamento.barbeiroId, agendamento.dia, m)));
+  await runTransaction(db, async (tx) => {
+    const atuais = await Promise.all(refs.map((ref) => tx.get(ref)));
+    atuais.forEach((snap, i) => {
+      if (snap.exists() && snap.data().agendamentoId === agendamento.id) tx.delete(refs[i]);
+    });
+  });
 }
 
 async function reservarBlocos(bid, agendamento) {

@@ -1068,3 +1068,35 @@
     padding-top: 44px;
   }
 }
+
+.app-conteudo, .app-principal { min-width: 0; }
+.app-topo { display: grid; grid-template-columns: minmax(176px, 1fr) minmax(0, 2fr) minmax(176px, 1fr); }
+.app-topo .topo-esq { grid-column: 1; grid-row: 1; min-width: 0; }
+.app-topo .topo-centro { grid-column: 2; grid-row: 1; min-width: 0; }
+.app-topo .topo-dir { grid-column: 3; grid-row: 1; min-width: 0; }
+.app-topo .topo-dir .btn { width: 80px; min-width: 80px; height: 44px; padding: 0 8px; border-radius: 10px; }
+.app-topo .topo-centro .logo-barbearia { width: min(100%, 240px); height: 88px; max-height: 88px !important; max-width: 100%; object-fit: contain; }
+.acoes-rapidas { display: flex; flex-wrap: wrap; gap: 8px; }
+.acoes-rapidas .btn { min-height: 46px; min-width: 168px; }
+.faixa-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
+.dia-botao { min-width: 0; padding: 8px 4px; }
+.vitrine-barbearia .logo-barbearia { width: min(100%, 340px); height: clamp(110px, 34vw, 180px); max-width: 100%; max-height: none; object-fit: contain; }
+.produtos-publicos .catalogo { grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); }
+.produtos-publicos .produto { min-width: 0; }
+.quantidade-produto { width: 100%; max-width: 90px; }
+.resumo-produtos:not(:empty) { margin-top: 12px; padding: 12px; border: 1px solid var(--borda); border-radius: var(--raio-sm); text-align: left; }
+.resumo-produtos:empty { display: none; }
+.resumo-produtos ul { padding-left: 20px; margin: 6px 0; }
+
+@media (max-width: 899px) {
+  .app-topo { grid-template-columns: minmax(0, 1fr); gap: 6px; position: relative; }
+  .app-topo .topo-esq { display: none; }
+  .app-topo .topo-centro { grid-column: 1; grid-row: 1; }
+  .app-topo .topo-dir { grid-column: 1; grid-row: 2; justify-content: center; }
+  .app-topo .topo-centro .logo-barbearia { height: 68px; max-height: 68px !important; }
+}
+@media (max-width: 639px) {
+  .faixa-dias { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .acoes-rapidas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .acoes-rapidas .btn { min-width: 0; padding-inline: 6px; }
+}

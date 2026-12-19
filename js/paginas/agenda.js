@@ -25,12 +25,13 @@ import { agoraNaBarbearia, hojeNaBarbearia } from "../lib/fuso.js";
 import { irPara, recarregarRota } from "../lib/router.js";
 import { contexto } from "../dados/sessao.js";
 import { avatarBarbeiro } from "../lib/marca.js";
+import { calcularHorariosLivres } from "../lib/horarios.js";
 import { termos, flexoes, maiuscula } from "../config/segmentos.js";
 import { expedienteDoDia } from "../dados/barbearias.js";
 import { listarBarbeiros } from "../dados/barbeiros.js";
 import { listarServicos } from "../dados/servicos.js";
 import { listarClientes, salvarCliente } from "../dados/clientes.js";
-import { listarBloqueiosDoDia } from "../dados/bloqueios.js";
+import { listarBloqueiosDoDia, bloqueado } from "../dados/bloqueios.js";
 import {
   listarAgendamentosDoDia,
   listarAgendamentosDoPeriodo,
@@ -130,7 +131,7 @@ export async function telaAgenda({ container, params, ehAtual }) {
             `Ir para ${maiuscula(T.profissionais)}`,
           ),
         )
-      : grade(estado),
+      : [grade(estado), listaMobile(estado)],
     barbeiros.length ? legenda(barbeiros) : null,
   );
 }
@@ -299,6 +300,44 @@ function grade(estado) {
   // na vertical — no celular isso é mais natural do que dois eixos presos
   // dentro de uma caixa.
   return el("div", { class: "grade" }, el("div", { class: "grade-interna" }, [regua, ...colunas]));
+}
+
+// No celular, cada profissional tem sua própria lista, sem grade lateral.
+function listaMobile(estado) {
+  const { barbeiros, agendamentos, bloqueios, expediente } = estado;
+  return el("div", { class: "agenda-mobile" }, barbeiros.map((b) => {
+    const atendimentos = agendamentos.filter((a) => a.barbeiroId === b.id);
+    const intervalos = atendimentos.filter((a) => a.status !== "cancelado" && a.status !== "faltou")
+      .map((a) => ({ inicio: a.inicioMin, fim: a.fimMin }));
+    const itens = [
+      ...atendimentos.map((a) => ({ inicioMin: a.inicioMin, atendimento: a })),
+      ...bloqueios.filter((x) => !x.barbeiroId || x.barbeiroId === b.id)
+        .map((x) => ({ inicioMin: x.inicioMin, bloqueio: x })),
+    ].sort((a, c) => a.inicioMin - c.inicioMin);
+    const livres = expediente ? calcularHorariosLivres({
+      abre: horaParaMinutos(expediente.abre), fecha: horaParaMinutos(expediente.fecha),
+      duracao: PASSO_CLIQUE, intervalos, passo: PASSO_CLIQUE,
+    }).filter((m) => !bloqueado(bloqueios, b.id, m, m + PASSO_CLIQUE)) : [];
+    return el("section", { class: "agenda-mobile-profissional" }, [
+      el("h2", { class: "agenda-mobile-titulo" }, [avatarBarbeiro(b, { tamanho: 32 }), b.nome]),
+      ...itens.map(({ atendimento: a, bloqueio: x }) => x
+        ? el("div", { class: "agenda-mobile-atendimento" }, [
+            el("strong", {}, `${minutosParaHora(x.inicioMin)} – ${minutosParaHora(x.fimMin)}`),
+            el("small", {}, x.motivo ?? "Bloqueado"),
+          ])
+        : el("button", { class: "agenda-mobile-atendimento", type: "button", onclick: () => abrirDetalhe(estado, a) }, [
+            el("strong", {}, `${minutosParaHora(a.inicioMin)} – ${minutosParaHora(a.fimMin)}`),
+            el("span", {}, a.clienteNome), el("small", {}, `${a.servicoNome} — ${ROTULO_STATUS[a.status] ?? a.status}`),
+          ])),
+      !itens.length ? el("p", { class: "suave pequeno" }, "Sem agendamentos neste dia.") : null,
+      livres.length ? el("details", {}, [
+        el("summary", {}, "Horários livres"),
+        el("div", { class: "agenda-mobile-horarios" }, livres.map((m) => el("button", {
+          class: "btn btn-secundario", type: "button", onclick: () => abrirNovo(estado, b.id, minutosParaHora(m)),
+        }, minutosParaHora(m)))),
+      ]) : null,
+    ]);
+  }));
 }
 
 function coluna(estado, barbeiro, { inicio, fim, altura, horas }) {
@@ -590,7 +629,7 @@ function abrirDetalhe(estado, agendamento) {
       ]),
 
       a.observacoes
-        ? el("p", { class: "resumo suave", style: { marginTop: "12px" } }, a.observacoes)
+        ? el("p", { class: "resumo suave", style: { marginTop: "12px", whiteSpace: "pre-line" } }, a.observacoes)
         : null,
 
       ["agendado", "confirmado"].includes(a.status)

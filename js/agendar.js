@@ -52,6 +52,7 @@ import {
   esquecerCliente,
 } from "./lib/meus-agendamentos.js";
 import { registrarClientePublico } from "./dados/clientes.js";
+import { produtosDoAgendamento, totalProdutos, observacoesComProdutos } from "./lib/produtos-agendamento.js";
 
 const DIAS_VISIVEIS = 21;
 const pagina = $("#pagina");
@@ -81,6 +82,8 @@ const estado = {
   confirmado: null,
   meus: [],
   reconhecido: false,
+  produtosSelecionados: new Map(),
+  erroHorarios: null,
 };
 
 iniciar();
@@ -172,10 +175,10 @@ function desenhar() {
             passoServico(),
             estado.servico ? passoBarbeiro() : null,
             estado.servico && estado.barbeiro ? passoHorario() : null,
+            estado.servico && estado.barbeiro && estado.horario !== null ? vitrineProdutos() : null,
             estado.servico && estado.barbeiro && estado.horario !== null ? passoDados() : null,
           ]),
     meusAgendamentos(),
-    vitrineProdutos(),
     contatosRodape(barbearia),
     assinaturaAgendia(),
   );
@@ -248,11 +251,13 @@ function passoServico() {
           type: "button",
           "aria-pressed": String(estado.servico?.id === s.id),
           onclick: () => {
+            buscaAtual++;
             estado.servico = s;
             estado.barbeiro = null;
             estado.horario = null;
             estado.horarios = null;
             estado.erro = null;
+            estado.erroHorarios = null;
             desenhar();
           },
         },
@@ -345,7 +350,12 @@ function passoHorario() {
       ),
     ),
 
-    estado.horarios === null
+    estado.erroHorarios
+      ? el("div", { class: "aviso aviso-erro", role: "alert" }, [
+          el("p", {}, "Não foi possível consultar os horários."),
+          el("button", { class: "btn btn-secundario", type: "button", onclick: carregarHorarios }, "Tentar novamente"),
+        ])
+      : estado.horarios === null
       ? el("p", { class: "fraco pequeno" }, "Buscando horários…")
       : estado.horarios.length === 0
         ? el("p", { class: "resumo suave centro" },
@@ -442,10 +452,25 @@ function passoDados() {
   }
 
   async function confirmar() {
+    if (estado.enviando) return;
+    estado.enviando = true;
     estado.erro = null;
     let idCriado = null;
+    let itens = produtosDoAgendamento(estado.produtos ?? [], estado.produtosSelecionados);
     try {
       await comCarregamento(botao, "Confirmando…", async () => {
+        if (estado.produtosSelecionados.size) {
+          const atuais = await listarProdutos(estado.barbearia.id, { somenteAtivos: true });
+          const atualizados = produtosDoAgendamento(atuais, estado.produtosSelecionados);
+          if (JSON.stringify(itens) !== JSON.stringify(atualizados) || atualizados.length !== estado.produtosSelecionados.size) {
+            estado.produtos = atuais;
+            estado.produtosSelecionados = new Map(atualizados.map((p) => [p.id, p.quantidade]));
+            const erro = new Error("A disponibilidade ou o preço de um produto mudou. Confira a seleção antes de confirmar.");
+            erro.code = "PRODUTOS_ALTERADOS";
+            throw erro;
+          }
+          itens = atualizados;
+        }
         const clienteId = await registrarClientePublico(
           estado.barbearia.id,
           estado.nome,
@@ -462,7 +487,7 @@ function passoDados() {
           clienteNome: estado.nome,
           clienteTelefone: estado.telefone,
           clienteEmail: estado.email,
-          observacoes: estado.observacoes,
+          observacoes: observacoesComProdutos(estado.observacoes, itens, moeda),
           origem: "publico",
         });
       });
@@ -477,18 +502,21 @@ function passoDados() {
         email: estado.email,
       });
 
-      estado.confirmado = { servico, barbeiro, dia, horario };
+      estado.confirmado = { servico, barbeiro, dia, horario, produtos: itens };
       desenhar();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (erro) {
       console.error(erro);
       estado.erro = mensagemDeErro(erro);
-      // alguém pode ter levado o horário no meio do caminho
-      estado.horario = null;
-      estado.horarios = null;
+      if (erro?.code === "OCUPADO") {
+        estado.horario = null;
+        estado.horarios = null;
+        carregarHorarios();
+      }
       desenhar();
-      carregarHorarios();
       falha(estado.erro);
+    } finally {
+      estado.enviando = false;
     }
   }
 
@@ -548,6 +576,7 @@ function passoDados() {
       el("p", { style: { fontWeight: "500" } }, servico.nome),
       el("p", { class: "suave" },
         `${barbeiro.nome} — ${dataLonga(dia)} às ${minutosParaHora(horario)} — ${moeda(servico.precoCentavos)}`),
+      resumoProdutos(true),
     ]),
 
     estado.erro ? el("div", { class: "aviso aviso-erro", style: { marginTop: "12px" } }, estado.erro) : null,
@@ -561,7 +590,7 @@ function passoDados() {
 
 /* --- confirmação -------------------------------------------------- */
 function telaConfirmado() {
-  const { servico, barbeiro, dia, horario } = estado.confirmado;
+  const { servico, barbeiro, dia, horario, produtos = [] } = estado.confirmado;
   const wpp = digitos(estado.barbearia.whatsapp ?? estado.barbearia.telefone ?? "");
 
   return el("section", { class: "cartao cartao-corpo centro" }, [
@@ -576,6 +605,8 @@ function telaConfirmado() {
       linhaRecibo("Data", dataLonga(dia)),
       linhaRecibo("Horário", minutosParaHora(horario)),
       linhaRecibo("Valor", moeda(servico.precoCentavos)),
+      ...produtos.map((p) => linhaRecibo(`${p.quantidade} × ${p.nome}`, moeda(p.subtotalCentavos))),
+      produtos.length ? linhaRecibo("Total dos produtos", moeda(totalProdutos(produtos))) : null,
       linhaRecibo("Em nome de", estado.nome),
     ]),
 
@@ -602,6 +633,7 @@ function telaConfirmado() {
               observacoes: "",
               erro: null,
               confirmado: null,
+              produtosSelecionados: new Map(),
             });
             desenhar();
           },
@@ -636,29 +668,43 @@ function meusAgendamentos() {
   ]);
 }
 
-/**
- * Catálogo do balcão, no fim da página.
- *
- * Fica embaixo de propósito: quem abriu este link veio marcar horário, e
- * produto antes do primeiro passo seria propaganda atravessada no
- * caminho. Depois de marcar, é uma vitrine bem-vinda — e não há carrinho
- * nem preço clicável, porque a venda acontece no balcão.
- */
+/** Catálogo opcional apresentado antes da confirmação do horário. */
 function vitrineProdutos() {
-  const produtos = estado.produtos ?? [];
+  const produtos = (estado.produtos ?? []).filter((p) => p.ativo && Number.isInteger(p.estoque) && p.estoque > 0);
   if (produtos.length === 0) return null;
 
-  return el("section", { class: "cartao passo", style: { marginTop: "24px" } }, [
-    el("h2", { class: "passo-titulo" }, [
-      el("span", { class: "passo-numero pronto", "aria-hidden": "true" }, "🛍️"),
-      "À venda no balcão",
-    ]),
+  function atualizar() {
+    document.getElementById("resumo-produtos")?.replaceWith(resumoProdutos());
+    document.getElementById("resumo-produtos-confirmacao")?.replaceWith(resumoProdutos(true));
+  }
 
+  return el("section", { class: "passo produtos-publicos" }, [
+    el("h2", { class: "passo-titulo" }, "Produtos opcionais"),
+    el("p", { class: "suave pequeno" }, "Selecione os produtos que deseja retirar no estabelecimento."),
     el(
       "div",
       { class: "catalogo", style: { marginTop: "12px" } },
-      produtos.map((p) =>
-        el("article", { class: "produto" }, [
+      produtos.map((p) => {
+        const selecionado = estado.produtosSelecionados.has(p.id);
+        const quantidade = el("input", {
+          class: "campo quantidade-produto", type: "number", min: 1, max: p.estoque, step: 1,
+          value: estado.produtosSelecionados.get(p.id) ?? 1, disabled: !selecionado,
+          "aria-label": `Quantidade de ${p.nome}`,
+          oninput: (e) => {
+            const n = Number(e.target.value);
+            if (Number.isInteger(n) && n >= 1 && n <= p.estoque && estado.produtosSelecionados.has(p.id)) {
+              estado.produtosSelecionados.set(p.id, n);
+              atualizar();
+            }
+          },
+          onchange: (e) => {
+            const n = Math.min(p.estoque, Math.max(1, Math.floor(Number(e.target.value) || 1)));
+            e.target.value = String(n);
+            if (estado.produtosSelecionados.has(p.id)) estado.produtosSelecionados.set(p.id, n);
+            atualizar();
+          },
+        });
+        return el("article", { class: "produto" }, [
           el("div", { class: "produto-foto" }, [
             p.fotoUrl
               ? el("img", { src: p.fotoUrl, alt: p.nome, loading: "lazy" })
@@ -668,14 +714,37 @@ function vitrineProdutos() {
             el("h3", {}, p.nome),
             p.descricao ? el("p", { class: "pequeno suave" }, p.descricao) : null,
             el("p", { class: "preco num" }, moeda(p.precoCentavos)),
+            el("label", { class: "marcador" }, [
+              el("input", {
+                type: "checkbox", checked: selecionado,
+                onchange: (e) => {
+                  quantidade.disabled = !e.target.checked;
+                  if (e.target.checked) estado.produtosSelecionados.set(p.id, Number(quantidade.value) || 1);
+                  else estado.produtosSelecionados.delete(p.id);
+                  atualizar();
+                },
+              }),
+              "Selecionar",
+            ]),
+            el("label", { class: "rotulo" }, ["Quantidade", quantidade]),
           ]),
-        ]),
-      ),
+        ]);
+      }),
     ),
-
-    el("p", { class: "fraco pequeno", style: { marginTop: "12px" } },
-      "Os produtos são vendidos no local — reserve com o estabelecimento se quiser garantir o seu."),
+    resumoProdutos(),
   ]);
+}
+
+function resumoProdutos(confirmacao = false) {
+  const itens = produtosDoAgendamento(estado.produtos ?? [], estado.produtosSelecionados);
+  return el("div", {
+    id: confirmacao ? "resumo-produtos-confirmacao" : "resumo-produtos",
+    class: "resumo-produtos", "aria-live": "polite",
+  }, itens.length ? [
+    el("p", {}, "Produtos selecionados"),
+    el("ul", {}, itens.map((p) => el("li", {}, `${p.quantidade} × ${p.nome} — ${moeda(p.subtotalCentavos)}`))),
+    el("strong", {}, `Total dos produtos: ${moeda(totalProdutos(itens))}`),
+  ] : []);
 }
 
 function cartaoMeuAgendamento(a) {
@@ -769,6 +838,9 @@ async function carregarHorarios() {
   if (!barbeiro || !servico) return;
 
   const minhaBusca = ++buscaAtual;
+  estado.erroHorarios = null;
+  estado.horarios = null;
+  desenhar();
 
   try {
     const [reservas, bloqueios] = await Promise.all([
@@ -790,8 +862,8 @@ async function carregarHorarios() {
   } catch (erro) {
     console.error(erro);
     if (minhaBusca !== buscaAtual) return;
-    estado.horarios = [];
-    estado.erro = mensagemDeErro(erro);
+    estado.horarios = null;
+    estado.erroHorarios = mensagemDeErro(erro);
   }
 
   desenhar();

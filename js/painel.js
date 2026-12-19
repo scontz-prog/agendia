@@ -132,7 +132,7 @@ function montar(ctx) {
   // marca da barbearia: centralizada na barra superior
   render(
     $("#topo-barbearia"),
-    marcaBarbearia(barbearia, { altura: 40 }),
+    marcaBarbearia(barbearia, { altura: 88 }),
     barbearia.logoUrl ? null : el("span", { class: "sub" }, "Painel da barbearia"),
   );
 
