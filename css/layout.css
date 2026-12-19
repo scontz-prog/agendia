@@ -1089,11 +1089,12 @@
 .resumo-produtos ul { padding-left: 20px; margin: 6px 0; }
 
 @media (max-width: 899px) {
-  .app-topo { grid-template-columns: minmax(0, 1fr); gap: 6px; position: relative; }
+  .app-topo { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); gap: 4px; position: relative; }
   .app-topo .topo-esq { display: none; }
-  .app-topo .topo-centro { grid-column: 1; grid-row: 1; }
-  .app-topo .topo-dir { grid-column: 1; grid-row: 2; justify-content: center; }
-  .app-topo .topo-centro .logo-barbearia { height: 68px; max-height: 68px !important; }
+  .app-topo .topo-centro { grid-column: 2; grid-row: 1; max-width: 32vw; }
+  .app-topo .topo-dir { grid-column: 3; grid-row: 1; justify-content: flex-end; gap: 4px; }
+  .app-topo .topo-dir .btn { width: clamp(44px, 12vw, 64px); min-width: 44px; }
+  .app-topo .topo-centro .logo-barbearia { width: min(32vw, 200px); height: 68px; max-height: 68px !important; }
 }
 @media (max-width: 639px) {
   .faixa-dias { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
