@@ -1075,7 +1075,10 @@
 .app-topo .topo-centro { grid-column: 2; grid-row: 1; min-width: 0; }
 .app-topo .topo-dir { grid-column: 3; grid-row: 1; min-width: 0; }
 .app-topo .topo-dir .btn { width: 80px; min-width: 80px; height: 44px; padding: 0 8px; border-radius: 10px; }
-.app-topo .topo-centro .logo-barbearia { width: min(100%, 240px); height: 88px; max-height: 88px !important; max-width: 100%; object-fit: contain; }
+.app-topo .topo-centro .logo-barbearia { width: min(100%, 300px); height: 112px; max-height: 112px !important; max-width: 100%; object-fit: contain; }
+.app-lateral .marca-agendia { --marca-altura: 48px !important; }
+.app-lateral #marca-lateral { padding-block: 4px; }
+.app-topo { padding-block: 12px; }
 .acoes-rapidas { display: flex; flex-wrap: wrap; gap: 8px; }
 .acoes-rapidas .btn { min-height: 46px; min-width: 168px; }
 .faixa-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
@@ -1091,10 +1094,11 @@
 @media (max-width: 899px) {
   .app-topo { grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr); gap: 4px; position: relative; }
   .app-topo .topo-esq { display: flex; justify-content: flex-start; }
-  .app-topo .topo-centro { grid-column: 2; grid-row: 1; max-width: 32vw; }
+  .app-topo .topo-centro { grid-column: 2; grid-row: 1; max-width: 34vw; }
   .app-topo .topo-dir { grid-column: 3; grid-row: 1; justify-content: flex-end; gap: 4px; }
   .app-topo .topo-dir .btn { width: clamp(44px, 12vw, 64px); min-width: 44px; }
-  .app-topo .topo-centro .logo-barbearia { width: min(32vw, 200px); height: 68px; max-height: 68px !important; }
+  .app-topo .topo-esq .marca-agendia { --marca-altura: clamp(40px, 11vw, 52px) !important; }
+  .app-topo .topo-centro .logo-barbearia { width: min(34vw, 240px); height: 84px; max-height: 84px !important; }
 }
 @media (max-width: 639px) {
   .faixa-dias { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
