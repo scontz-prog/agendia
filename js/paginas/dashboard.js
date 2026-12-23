@@ -50,7 +50,7 @@ export async function telaDashboard({ container, ehAtual }) {
 
     el("div", { class: "cabecalho-tela" }, [
       el("div", {}, [
-        el("h1", {}, "Visão geral"),
+        el("h1", {}, barbearia.nome),
         el("p", {}, dataLonga(hoje)),
       ]),
       el("div", { class: "acoes-rapidas" }, [
