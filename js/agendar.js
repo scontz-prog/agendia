@@ -184,16 +184,20 @@ function desenhar() {
   );
 }
 
+let logoJaEntrou = false;
+
 function cabecalho(b) {
   // Com logo, ela manda e o nome vira legenda; sem logo, o nome assume o
   // papel principal. O emblema só aparece quando não há nenhum dos dois
   // para mostrar — e é o do segmento: um poste de barbeiro na página de
   // uma clínica entrega que o sistema foi feito para outra coisa.
   const temLogo = Boolean(b.logoUrl);
+  // A animação de entrada vale para a chegada, não para cada redesenho.
+  queueMicrotask(() => (logoJaEntrou = true));
 
   return el("header", { class: `vitrine-barbearia ${temLogo ? "com-logo" : ""}` }, [
     temLogo
-      ? el("img", { src: b.logoUrl, alt: b.nome, class: "logo-barbearia" })
+      ? el("img", { src: b.logoUrl, alt: b.nome, class: `logo-barbearia ${logoJaEntrou ? "" : "entrando"}` })
       : el("div", { class: "emblema", "aria-hidden": "true" }, termos(b).segmento.emblema),
     el("h1", {}, b.nome),
     b.endereco ? el("p", { class: "suave pequeno" }, b.endereco) : null,

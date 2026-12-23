@@ -293,7 +293,39 @@ function marcarNavegacao(caminho) {
     else link.removeAttribute("aria-current");
   }
 
+  posicionarIndicadores();
   centralizarNaBarra();
+}
+
+/**
+ * Marcador que desliza, com efeito de mola, até a aba atual.
+ * Um por navegação (lateral no computador, barra inferior no celular).
+ */
+function posicionarIndicadores() {
+  for (const nav of $$("[data-nav]")) {
+    let marca = nav.querySelector(".nav-indicador");
+    if (!marca) {
+      marca = el("span", { class: "nav-indicador", "aria-hidden": "true" });
+      nav.prepend(marca);
+      nav.classList.add("com-indicador");
+      // Girar o aparelho ou redimensionar a janela muda o lugar das abas.
+      new ResizeObserver(() => posicionarIndicadores()).observe(nav);
+    }
+
+    const ativo = nav.querySelector('a[aria-current="page"]');
+    if (!ativo || !ativo.offsetWidth) {
+      marca.classList.remove("animado");
+      marca.style.width = "0";
+      continue;
+    }
+
+    // A primeira colocação é seca: não há de onde deslizar.
+    const jaVisivel = parseFloat(marca.style.width) > 0;
+    marca.classList.toggle("animado", jaVisivel);
+    marca.style.width = `${ativo.offsetWidth}px`;
+    marca.style.height = `${ativo.offsetHeight}px`;
+    marca.style.transform = `translate(${ativo.offsetLeft}px, ${ativo.offsetTop}px)`;
+  }
 }
 
 /**

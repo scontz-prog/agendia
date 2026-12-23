@@ -163,3 +163,21 @@ export function mensagemDeErro(erro) {
   return mapa[codigo] ?? erro?.message ?? "Não foi possível concluir a operação.";
 }
 
+
+/**
+ * Mostra um erro de formulário e treme o aviso e os campos informados.
+ * A marca vermelha some assim que a pessoa volta a digitar.
+ */
+export function mostrarErro(aviso, mensagem, campos = []) {
+  aviso.textContent = mensagem;
+  aviso.classList.remove("oculto");
+
+  for (const campo of campos) {
+    campo.setAttribute("aria-invalid", "true");
+    campo.addEventListener("input", () => campo.removeAttribute("aria-invalid"), { once: true });
+  }
+
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const tremor = [0, -8, 7, -5, 3, -1, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+  for (const alvo of [aviso, ...campos]) alvo.animate(tremor, { duration: 380, easing: "ease-out" });
+}

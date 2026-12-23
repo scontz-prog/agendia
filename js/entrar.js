@@ -14,7 +14,7 @@
  */
 
 import { $, el, render, dadosDoForm } from "./lib/dom.js";
-import { falha, mensagemDeErro, comCarregamento, toast } from "./lib/ui.js";
+import { falha, mensagemDeErro, comCarregamento, toast, mostrarErro } from "./lib/ui.js";
 import { paraSlug, mascararTelefone } from "./lib/formato.js";
 import {
   configPendente,
@@ -213,8 +213,7 @@ function telaLogin() {
           );
           localStorage.setItem("agendia:ultimo-login", "email");
         } catch (falhou) {
-          erro.textContent = mensagemDeErro(falhou);
-          erro.classList.remove("oculto");
+          mostrarErro(erro, mensagemDeErro(falhou), [...form.querySelectorAll(".campo")]);
         }
       },
     },
@@ -250,8 +249,7 @@ function telaLogin() {
         return usuario;
       });
     } catch (falhou) {
-      erro.textContent = mensagemDeErro(falhou);
-      erro.classList.remove("oculto");
+      mostrarErro(erro, mensagemDeErro(falhou));
     }
   };
 
@@ -270,7 +268,11 @@ function telaLogin() {
     class: "auth-email-link",
     type: "button",
     onclick: () => {
-      conteudo.replaceChildren(avisoModo(), form,
+      // O aviso de erro nasce no topo, junto dos botões sociais: aqui ele
+      // volta para dentro do formulário, senão a senha errada fica muda.
+      erro.classList.add("oculto");
+      form.querySelector('button[type="submit"]').before(erro);
+      conteudo.replaceChildren(avisoModo() ?? "", form,
         el("a", { class: "auth-email-link", href: "#criar" }, "Criar conta com email"),
         el("button", {
         class: "auth-email-link auth-voltar", type: "button",
@@ -305,7 +307,7 @@ async function pedirRecuperacao(email) {
 /* ------------------------------------------------------------------ */
 function telaCriarConta() {
   marcarModoAuth("cadastro");
-  const erro = el("div", { class: "aviso aviso-erro oculto" });
+  const erro = el("div", { class: "aviso aviso-erro oculto", role: "alert" });
 
   const form = el(
     "form",
@@ -317,8 +319,7 @@ function telaCriarConta() {
         const botao = form.querySelector('button[type="submit"]');
 
         if (dados.senha.length < 6) {
-          erro.textContent = "A senha precisa ter ao menos 6 caracteres.";
-          erro.classList.remove("oculto");
+          mostrarErro(erro, "A senha precisa ter ao menos 6 caracteres.", [form.querySelector("#senha")]);
           return;
         }
 
@@ -328,8 +329,7 @@ function telaCriarConta() {
           );
           // observarSessao leva para a tela da barbearia
         } catch (falhou) {
-          erro.textContent = mensagemDeErro(falhou);
-          erro.classList.remove("oculto");
+          mostrarErro(erro, mensagemDeErro(falhou));
         }
       },
     },
@@ -380,7 +380,7 @@ function telaCriarConta() {
  */
 function telaBarbearia(usuario) {
   marcarModoAuth("cadastro");
-  const erro = el("div", { class: "aviso aviso-erro oculto" });
+  const erro = el("div", { class: "aviso aviso-erro oculto", role: "alert" });
   const previa = el("p", { class: "fraco pequeno", style: { marginTop: "6px" } });
   const titulo = el("h1", { style: { fontSize: "1.125rem" } });
   const subtitulo = el("p", { class: "suave pequeno", style: { margin: "4px 0 20px" } });
@@ -428,8 +428,7 @@ function telaBarbearia(usuario) {
           await comCarregamento(botao, "Criando…", () => criarBarbearia(usuario, dados));
           location.replace("painel.html");
         } catch (falhou) {
-          erro.textContent = mensagemDeErro(falhou);
-          erro.classList.remove("oculto");
+          mostrarErro(erro, mensagemDeErro(falhou));
         }
       },
     },

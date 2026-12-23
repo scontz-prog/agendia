@@ -11,6 +11,7 @@ let container = null;
 let aoTrocar = null;
 let rotaPadrao = "/";
 let tokenAtual = 0;
+let caminhoNaTela = null;
 
 export function registrar(caminho, render) {
   rotas.set(caminho, render);
@@ -58,6 +59,9 @@ async function resolver() {
 
   try {
     await render({ container, params, ehAtual });
+    // Só anima quando muda de aba: redesenhar depois de salvar não pula.
+    if (ehAtual() && caminho !== caminhoNaTela) animarEntrada();
+    if (ehAtual()) caminhoNaTela = caminho;
   } catch (erro) {
     console.error(erro);
     if (!ehAtual()) return;
@@ -67,4 +71,17 @@ async function resolver() {
     aviso.textContent = erro?.message ?? "Falha ao carregar a tela.";
     container.append(aviso);
   }
+}
+
+/** A tela nova sobe e se acomoda, como uma mola curta. */
+function animarEntrada() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  container.animate(
+    [
+      { opacity: 0, transform: "translateY(14px)" },
+      { opacity: 1, transform: "translateY(-3px)", offset: 0.65 },
+      { opacity: 1, transform: "translateY(0)" },
+    ],
+    { duration: 340, easing: "ease-out" },
+  );
 }

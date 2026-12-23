@@ -13,7 +13,7 @@
  */
 
 import { $, el, render, dadosDoForm } from "./lib/dom.js";
-import { falha, mensagemDeErro, comCarregamento, toast } from "./lib/ui.js";
+import { falha, mensagemDeErro, comCarregamento, toast, mostrarErro } from "./lib/ui.js";
 import { configPendente, modoLocal, CONTA_ADMIN, resetarDados } from "./config/firebase.js";
 import { entrar, recuperarSenha, observarSessao, sair } from "./dados/sessao.js";
 import { souAdministrador } from "./dados/admin.js";
@@ -54,8 +54,7 @@ function telaLogin() {
         try {
           await comCarregamento(botao, "Entrando…", () => entrar(dados.email, dados.senha));
         } catch (falhou) {
-          erro.textContent = mensagemDeErro(falhou);
-          erro.classList.remove("oculto");
+          mostrarErro(erro, mensagemDeErro(falhou), [...form.querySelectorAll(".campo")]);
         }
       },
     },
