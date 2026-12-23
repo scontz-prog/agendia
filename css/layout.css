@@ -681,18 +681,6 @@
   color: var(--texto-fraco);
 }
 
-.contatos-rodape {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 20px;
-  padding: 22px 4px 12px;
-  margin-top: 24px;
-  border-top: 1px solid var(--borda);
-}
-.contatos-rodape a { display: inline-flex; align-items: center; gap: 8px; color: var(--texto-suave); font-size: .875rem; }
-.contatos-rodape svg { width: 22px; height: 22px; fill: currentColor; }
-
 .passo {
   padding: 16px;
   margin-bottom: 14px;
@@ -1105,3 +1093,20 @@
   .acoes-rapidas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .acoes-rapidas .btn { min-width: 0; padding-inline: 6px; }
 }
+
+/* ---- link de agendamento: topo limpo e contatos à vista -------- */
+.pagina-publica .vitrine-barbearia { border: 0; background: transparent; padding: 8px 0 0; }
+.contatos-topo { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+.contatos-topo a {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
+  border: 1px solid var(--borda); border-radius: 999px; background: var(--superficie);
+  color: var(--texto); font-size: 0.875rem; font-weight: 500; text-decoration: none;
+}
+.contatos-topo a:hover { border-color: var(--borda-forte); text-decoration: none; }
+.contatos-topo svg { width: 22px; height: 22px; flex: none; fill: currentColor; }
+.contatos-topo .contato-whatsapp svg { fill: #25d366; }
+.contatos-topo .contato-instagram svg { fill: #c13584; }
+
+/* ---- escolha do dia: uma semana por linha em qualquer celular --- */
+.pagina-publica .faixa-dias { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pagina-publica .dia-botao { padding: 6px 0; min-height: 52px; }

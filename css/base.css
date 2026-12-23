@@ -116,16 +116,6 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  body.rolagem-elastica { animation: acomodar-rolagem 340ms cubic-bezier(.2,.75,.25,1); }
-  @keyframes acomodar-rolagem {
-    0% { transform: translateY(0); }
-    34% { transform: translateY(-6px); }
-    68% { transform: translateY(2px); }
-    100% { transform: translateY(0); }
-  }
-}
-
 img,
 svg {
   display: block;

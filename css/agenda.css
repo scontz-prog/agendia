@@ -395,3 +395,15 @@
   .agenda-mobile-horarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .agenda-mobile-horarios .btn { min-width: 0; padding-inline: 4px; }
 }
+
+/* `.vazio` também é o nome do cartão "nada por aqui", que tem 48px de
+   respiro: sem zerar, os dias em branco esticam a primeira semana. */
+.calendario-grade .dia-mes.vazio { padding: 0; border: 0; }
+
+@media (max-width: 899px) {
+  .calendario { padding: 8px; }
+  .calendario-topo { margin-bottom: 4px; }
+  .calendario-topo .navegar { min-width: 44px; min-height: 40px; }
+  .calendario-grade { gap: 3px; }
+  .dia-mes { aspect-ratio: auto; height: 40px; min-width: 0; padding: 0; }
+}

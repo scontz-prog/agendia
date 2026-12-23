@@ -75,10 +75,11 @@
   width: auto;
   height: clamp(120px, 34vw, 168px);
   max-width: 100%;
-  margin: 0 auto 16px;
+  margin: 0 auto 12px;
+  border: 0;
   border-radius: 24px;
-  border: 1px solid var(--borda);
-  box-shadow: 0 12px 30px color-mix(in srgb, #34402a 20%, transparent);
+  background: transparent;
+  box-shadow: none;
 }
 @media (max-width: 899px) {
   .app-topo .topo-centro .logo-barbearia {

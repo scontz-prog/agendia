@@ -175,11 +175,10 @@ function desenhar() {
             passoServico(),
             estado.servico ? passoBarbeiro() : null,
             estado.servico && estado.barbeiro ? passoHorario() : null,
-            estado.servico && estado.barbeiro && estado.horario !== null ? vitrineProdutos() : null,
+            vitrineProdutos(),
             estado.servico && estado.barbeiro && estado.horario !== null ? passoDados() : null,
           ]),
     meusAgendamentos(),
-    contatosRodape(barbearia),
     assinaturaAgendia(),
   );
 }
@@ -201,31 +200,46 @@ function cabecalho(b) {
       : el("div", { class: "emblema", "aria-hidden": "true" }, termos(b).segmento.emblema),
     el("h1", {}, b.nome),
     b.endereco ? el("p", { class: "suave pequeno" }, b.endereco) : null,
+    contatos(b),
   ]);
 }
 
-function contatosRodape(b) {
+function icone(desenho) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  const path = document.createElementNS(NS, "path");
+  path.setAttribute("d", desenho);
+  svg.append(path);
+  return svg;
+}
+
+function contatos(b) {
   const numero = digitos(b.whatsapp ?? b.telefone ?? "");
   const whatsapp = numero.length >= 10 ? numero : "";
   const instagram = String(b.instagram ?? "").replace(/^@/, "").trim();
   if (!whatsapp && !instagram) return null;
-  return el("footer", { class: "contatos-rodape", "aria-label": "Contatos do estabelecimento" }, [
+  return el("nav", { class: "contatos-topo", "aria-label": "Contatos do estabelecimento" }, [
     whatsapp ? el("a", {
       href: `https://wa.me/${whatsapp.length <= 11 ? `55${whatsapp}` : whatsapp}`,
       target: "_blank",
       rel: "noopener noreferrer",
+      class: "contato-whatsapp",
       "aria-label": `Conversar pelo WhatsApp: ${telefone(whatsapp)}`,
     }, [
-      el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, el("path", { d: "M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.2 1.7 6L0 24l6.4-1.7a11.8 11.8 0 0 0 5.7 1.5h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.2-3.5-8.5ZM12.1 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.8 1 1-3.7-.2-.4a9.8 9.8 0 1 1 8.4 4.7Zm5.4-7.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.5-.8-.7-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.1 3c.1.2 2 3 4.8 4.2.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 2-1.3.2-.7.2-1.2.2-1.3-.1-.2-.3-.3-.6-.4Z" })),
+      icone("M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.6 0 .3 5.3.3 11.8c0 2.1.6 4.2 1.7 6L0 24l6.4-1.7a11.8 11.8 0 0 0 5.7 1.5h.1c6.5 0 11.8-5.3 11.8-11.8 0-3.2-1.2-6.2-3.5-8.5ZM12.1 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.8 1 1-3.7-.2-.4a9.8 9.8 0 1 1 8.4 4.7Zm5.4-7.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.5-.8-.7-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5 0-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.1 3c.1.2 2 3 4.8 4.2.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 2-1.3.2-.7.2-1.2.2-1.3-.1-.2-.3-.3-.6-.4Z"),
       el("span", {}, telefone(whatsapp)),
     ]) : null,
     instagram ? el("a", {
       href: `https://www.instagram.com/${encodeURIComponent(instagram)}/`,
       target: "_blank",
       rel: "noopener noreferrer",
+      class: "contato-instagram",
       "aria-label": `Abrir Instagram de ${instagram}`,
     }, [
-      el("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, el("path", { d: "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.5-3a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z" })),
+      icone("M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7Zm5 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm5.5-3a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5Z"),
       el("span", {}, `@${instagram}`),
     ]) : null,
   ]);
