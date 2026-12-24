@@ -675,10 +675,8 @@ function secaoHorarios(barbearia, gestor) {
     return el(
       "div",
       {
-        class: "linha",
+        class: "dia-expediente",
         style: {
-          flexWrap: "wrap",
-          gap: "10px",
           padding: "10px 12px",
           marginBottom: "8px",
           background: "var(--superficie-2)",
@@ -691,9 +689,15 @@ function secaoHorarios(barbearia, gestor) {
           el("input", { type: "checkbox", name: `ativo_${dia}`, checked: h.ativo }),
           nome,
         ]),
-        el("input", { class: "campo", style: { width: "110px" }, type: "time", name: `abre_${dia}`, value: h.abre, "aria-label": `Abertura ${nome}` }),
+        el("input", { class: "campo", type: "time", name: `abre_${dia}`, value: h.abre, "aria-label": `Abertura ${nome}` }),
         el("span", { class: "fraco pequeno" }, "às"),
-        el("input", { class: "campo", style: { width: "110px" }, type: "time", name: `fecha_${dia}`, value: h.fecha, "aria-label": `Fechamento ${nome}` }),
+        el("input", { class: "campo", type: "time", name: `fecha_${dia}`, value: h.fecha, "aria-label": `Fechamento ${nome}` }),
+        el("div", { class: "intervalo-almoco" }, [
+          el("span", { class: "fraco pequeno" }, "Almoço"),
+          el("input", { class: "campo", type: "time", name: `almoco_de_${dia}`, value: h.intervaloInicio ?? "", "aria-label": `Início do almoço ${nome}` }),
+          el("span", { class: "fraco pequeno" }, "às"),
+          el("input", { class: "campo", type: "time", name: `almoco_ate_${dia}`, value: h.intervaloFim ?? "", "aria-label": `Fim do almoço ${nome}` }),
+        ]),
       ],
     );
   });
@@ -723,7 +727,18 @@ function secaoHorarios(barbearia, gestor) {
         erro.classList.remove("oculto");
         return;
       }
-      horarios[dia] = { ativo: Boolean(dados[`ativo_${dia}`]), abre, fecha };
+      const ativo = Boolean(dados[`ativo_${dia}`]);
+      const intervaloInicio = dados[`almoco_de_${dia}`] || null;
+      const intervaloFim = dados[`almoco_ate_${dia}`] || null;
+      if (ativo && (intervaloInicio || intervaloFim)) {
+        if (!intervaloInicio || !intervaloFim || intervaloFim <= intervaloInicio ||
+            intervaloInicio < abre || intervaloFim > fecha) {
+          erro.textContent = `${DIAS_SEMANA[dia]}: confira o almoço (início e fim, dentro do expediente).`;
+          erro.classList.remove("oculto");
+          return;
+        }
+      }
+      horarios[dia] = { ativo, abre, fecha, intervaloInicio, intervaloFim };
     }
 
     try {
@@ -742,7 +757,7 @@ function secaoHorarios(barbearia, gestor) {
   return el("section", { class: "cartao cartao-corpo secao" }, [
     el("h2", {}, "Horário de funcionamento"),
     el("p", { class: "suave pequeno", style: { margin: "4px 0 14px" } },
-      "É a faixa de horários que aparece no link público."),
+      "É a faixa de horários que aparece no link público. Deixe o almoço em branco se não houver pausa."),
     form,
   ]);
 }

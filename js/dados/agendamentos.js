@@ -39,7 +39,7 @@ import {
   paraLista,
   PASSO_MIN,
 } from "./base.js";
-import { expedienteDoDia } from "./barbearias.js";
+import { expedienteDoDia, intervaloDe } from "./barbearias.js";
 import { bloqueado } from "./bloqueios.js";
 import { horaParaMinutos, diaDaSemana, digitos } from "../lib/formato.js";
 import { jaPassou, agoraNaBarbearia } from "../lib/fuso.js";
@@ -105,6 +105,7 @@ export function horariosDisponiveis({
   barbearia,
   dia,
   barbeiroId,
+  barbeiro = null,
   duracaoMin,
   reservas,
   bloqueios,
@@ -123,6 +124,15 @@ export function horariosDisponiveis({
     .filter((m) => Number.isFinite(m) && m >= 0 && m < 1440)
     .map((inicio) => ({ inicio, fim: inicio + PASSO_MIN }));
 
+  // O almoço é um período ocupado como outro qualquer.
+  const almoco = intervaloDe(expediente, barbeiro);
+  if (almoco) {
+    intervalos.push({
+      inicio: horaParaMinutos(almoco.inicio),
+      fim: horaParaMinutos(almoco.fim),
+    });
+  }
+
   return calcularHorariosLivres({ abre, fecha, duracao: duracaoMin, intervalos, passo: PASSO_MIN })
     .filter((inicio) => (incluirPassado || !jaPassou(dia, inicio, timezone)) &&
       !bloqueado(bloqueios, barbeiroId, inicio, inicio + duracaoMin));
@@ -133,15 +143,45 @@ export function horariosDisponiveis({
 /* ------------------------------------------------------------------ */
 
 /**
+ * Onde cada serviço começa quando vários são feitos em sequência. Cada um
+ * começa num múltiplo do passo, para dois nunca disputarem o mesmo bloco.
+ */
+export function encaixarServicos(inicioMin, servicos) {
+  let proximo = inicioMin;
+  return servicos.map((servico) => {
+    const inicio = proximo;
+    proximo = Math.ceil((inicio + servico.duracaoMin) / PASSO_MIN) * PASSO_MIN;
+    return { servico, inicio };
+  });
+}
+
+/** Minutos que o conjunto ocupa na agenda, do primeiro início ao último fim. */
+export function duracaoTotal(servicos) {
+  const partes = encaixarServicos(0, servicos);
+  const ultima = partes.at(-1);
+  return ultima ? ultima.inicio + ultima.servico.duracaoMin : 0;
+}
+
+/**
  * Cria o agendamento e reserva os blocos numa única transação.
  * Lança OCUPADO quando alguém pegou o horário no meio do caminho.
  */
-export async function criarAgendamento(bid, dados) {
+export async function criarAgendamento(bid, { servico, ...dados }) {
+  const [id] = await criarAgendamentos(bid, { ...dados, servicos: [servico] });
+  return id;
+}
+
+/**
+ * Um atendimento com um ou mais serviços seguidos. Cada serviço vira um
+ * registro (as regras do banco conferem preço e duração de um serviço por
+ * vez), mas todos entram na MESMA transação: ou grava tudo, ou nada.
+ */
+export async function criarAgendamentos(bid, dados) {
   const {
     dia,
     inicioMin,
     barbeiro,
-    servico,
+    servicos,
     clienteId,
     clienteNome,
     clienteTelefone,
@@ -153,44 +193,47 @@ export async function criarAgendamento(bid, dados) {
 
   exigirContaAtiva();
 
-  if (!dia || inicioMin == null || !barbeiro || !servico || !clienteId) {
+  if (!dia || inicioMin == null || !barbeiro || !servicos?.length || !clienteId) {
     throw new Error("Dados incompletos para o agendamento.");
   }
 
-  const duracaoMin = servico.duracaoMin;
-  const fimMin = inicioMin + duracaoMin;
-  const blocos = blocosOcupados(inicioMin, duracaoMin);
-
-  const registro = {
-    dia,
-    inicioMin,
-    fimMin,
-    duracaoMin,
-    barbeiroId: barbeiro.id,
-    barbeiroNome: barbeiro.nome,
-    barbeiroCor: barbeiro.cor ?? "#eca202",
-    clienteId,
-    clienteNome: String(clienteNome).trim(),
-    clienteTelefone: digitos(clienteTelefone),
-    // O e-mail vai no próprio agendamento, e não só na ficha: é para este
-    // endereço que saem a confirmação e o lembrete DESTE horário, mesmo
-    // que a ficha tenha outro (a ficha não pode ser reescrita de fora).
-    clienteEmail: String(clienteEmail ?? "").trim().toLowerCase() || null,
-    servicoId: servico.id,
-    servicoNome: servico.nome,
-    precoCentavos: servico.precoCentavos ?? 0,
-    comissaoPercentual: barbeiro.comissao ?? 0,
-    status,
-    origem,
-    observacoes: observacoes || null,
-    criadoEm: serverTimestamp(),
-  };
+  const partes = encaixarServicos(inicioMin, servicos).map(({ servico, inicio }, i) => {
+    const blocos = blocosOcupados(inicio, servico.duracaoMin);
+    return {
+      blocos,
+      refs: blocos.map((m) => refReserva(bid, chaveReserva(barbeiro.id, dia, m))),
+      registro: {
+        dia,
+        inicioMin: inicio,
+        fimMin: inicio + servico.duracaoMin,
+        duracaoMin: servico.duracaoMin,
+        barbeiroId: barbeiro.id,
+        barbeiroNome: barbeiro.nome,
+        barbeiroCor: barbeiro.cor ?? "#eca202",
+        clienteId,
+        clienteNome: String(clienteNome).trim(),
+        clienteTelefone: digitos(clienteTelefone),
+        // O e-mail vai no próprio agendamento, e não só na ficha: é para este
+        // endereço que saem a confirmação e o lembrete DESTE horário, mesmo
+        // que a ficha tenha outro (a ficha não pode ser reescrita de fora).
+        clienteEmail: String(clienteEmail ?? "").trim().toLowerCase() || null,
+        servicoId: servico.id,
+        servicoNome: servico.nome,
+        precoCentavos: servico.precoCentavos ?? 0,
+        comissaoPercentual: barbeiro.comissao ?? 0,
+        status,
+        origem,
+        observacoes: (i === 0 && observacoes) || null,
+        // do segundo serviço em diante é a mesma visita do cliente
+        ...(i > 0 ? { continuacao: true } : {}),
+        criadoEm: serverTimestamp(),
+      },
+    };
+  });
 
   return runTransaction(db, async (tx) => {
-    const refs = blocos.map((m) => refReserva(bid, chaveReserva(barbeiro.id, dia, m)));
-
     // Todas as leituras antes de qualquer escrita: exigência do Firestore.
-    for (const ref of refs) {
+    for (const ref of partes.flatMap((p) => p.refs)) {
       const snap = await tx.get(ref);
       if (snap.exists()) {
         const erro = new Error("Esse horário acabou de ser reservado por outra pessoa.");
@@ -199,14 +242,14 @@ export async function criarAgendamento(bid, dados) {
       }
     }
 
-    const agRef = doc(colAgendamentos(bid));
-    tx.set(agRef, { ...registro, blocos });
-
-    for (const ref of refs) {
-      tx.set(ref, { agendamentoId: agRef.id, barbeiroId: barbeiro.id, dia });
-    }
-
-    return agRef.id;
+    return partes.map(({ blocos, refs, registro }) => {
+      const agRef = doc(colAgendamentos(bid));
+      tx.set(agRef, { ...registro, blocos });
+      for (const ref of refs) {
+        tx.set(ref, { agendamentoId: agRef.id, barbeiroId: barbeiro.id, dia });
+      }
+      return agRef.id;
+    });
   });
 }
 
@@ -371,4 +414,10 @@ export async function horarioLivre(bid, barbeiroId, dia, inicioMin, duracaoMin) 
     blocos.map((m) => getDoc(refReserva(bid, chaveReserva(barbeiroId, dia, m)))),
   );
   return snaps.every((s) => !s.exists());
+}
+
+/** Atendimento feito mas ainda não pago (fiado) não entra no faturamento. */
+export async function marcarPagamento(bid, id, pendente) {
+  exigirContaAtiva();
+  await updateDoc(refAgendamento(bid, id), { pagamentoPendente: Boolean(pendente) });
 }

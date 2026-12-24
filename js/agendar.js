@@ -22,14 +22,15 @@ import {
   dataLonga,
   somarDias,
   diaSemanaCurto,
+  diaDaSemana,
   dataDoDia,
   digitos,
 } from "./lib/formato.js";
 import { hojeNaBarbearia } from "./lib/fuso.js";
 import { assinaturaAgendia, avatarBarbeiro } from "./lib/marca.js";
-import { termos } from "./config/segmentos.js";
+import { termos, flexoes } from "./config/segmentos.js";
 import { entrarComoVisitante } from "./dados/sessao.js";
-import { obterBarbeariaPorSlug } from "./dados/barbearias.js";
+import { obterBarbeariaPorSlug, expedienteDoDia } from "./dados/barbearias.js";
 import { listarBarbeiros } from "./dados/barbeiros.js";
 import { listarServicos } from "./dados/servicos.js";
 import { listarProdutos } from "./dados/produtos.js";
@@ -37,7 +38,8 @@ import { listarBloqueiosDoDia } from "./dados/bloqueios.js";
 import {
   listarReservasDoDia,
   horariosDisponiveis,
-  criarAgendamento,
+  criarAgendamentos,
+  duracaoTotal,
   obterAgendamento,
   cancelarPeloCliente,
   podeCancelar,
@@ -83,6 +85,8 @@ const estado = {
   meus: [],
   reconhecido: false,
   produtosSelecionados: new Map(),
+  // serviços marcados; `servico` é a soma deles
+  escolhidos: [],
   erroHorarios: null,
 };
 
@@ -142,7 +146,8 @@ async function iniciar() {
       estado.email = lembrado.email ?? "";
       estado.reconhecido = Boolean(estado.nome);
     }
-    estado.dia = hojeNaBarbearia(barbearia.timezone);
+    const hojeLoja = hojeNaBarbearia(barbearia.timezone);
+    estado.dia = Array.from({ length: DIAS_VISIVEIS }, (_, i) => somarDias(hojeLoja, i)).find(diaAberto) ?? hojeLoja;
 
     document.title = `Agendar — ${barbearia.nome}`;
     desenhar();
@@ -167,10 +172,13 @@ function desenhar() {
     confirmado
       ? telaConfirmado()
       : servicos.length === 0
-        ? aviso(
-            `${barbearia.nome} ainda não publicou os ${termos(barbearia).servicos}. ` +
-              "Entre em contato diretamente para agendar.",
-          )
+        ? el("div", {}, [
+            aviso(
+              `${barbearia.nome} ainda não publicou os ${termos(barbearia).servicos}. ` +
+                "Entre em contato diretamente para agendar.",
+            ),
+            vitrineProdutos(),
+          ])
         : el("div", {}, [
             passoServico(),
             estado.servico ? passoBarbeiro() : null,
@@ -182,6 +190,8 @@ function desenhar() {
     assinaturaAgendia(),
   );
 }
+
+const diaAberto = (dia) => Boolean(expedienteDoDia(estado.barbearia, diaDaSemana(dia)));
 
 let logoJaEntrou = false;
 
@@ -256,28 +266,47 @@ function passo(numero, titulo, pronto, ...corpo) {
 }
 
 /* --- 1. serviço --------------------------------------------------- */
+/** Junta os serviços marcados num só, para o resto da página tratar igual. */
+function somarServicos(lista) {
+  if (lista.length === 0) return null;
+  return {
+    nome: lista.map((s) => s.nome).join(" + "),
+    precoCentavos: lista.reduce((t, s) => t + (s.precoCentavos ?? 0), 0),
+    duracaoMin: duracaoTotal(lista),
+  };
+}
+
+function alternarServico(s) {
+  buscaAtual++;
+  const marcado = estado.escolhidos.some((x) => x.id === s.id);
+  estado.escolhidos = marcado
+    ? estado.escolhidos.filter((x) => x.id !== s.id)
+    : [...estado.escolhidos, s];
+  estado.servico = somarServicos(estado.escolhidos);
+  estado.horario = null;
+  estado.horarios = null;
+  estado.erro = null;
+  estado.erroHorarios = null;
+  if (!estado.servico) estado.barbeiro = null;
+  desenhar();
+  if (estado.barbeiro) carregarHorarios();
+}
+
 function passoServico() {
+  const total = estado.servico;
   return passo(
     1,
     "Escolha o serviço",
-    Boolean(estado.servico),
+    Boolean(total),
+    el("p", { class: "suave pequeno dica-servicos" }, "Pode marcar mais de um."),
     ...estado.servicos.map((s) =>
       el(
         "button",
         {
           class: "opcao",
           type: "button",
-          "aria-pressed": String(estado.servico?.id === s.id),
-          onclick: () => {
-            buscaAtual++;
-            estado.servico = s;
-            estado.barbeiro = null;
-            estado.horario = null;
-            estado.horarios = null;
-            estado.erro = null;
-            estado.erroHorarios = null;
-            desenhar();
-          },
+          "aria-pressed": String(estado.escolhidos.some((x) => x.id === s.id)),
+          onclick: () => alternarServico(s),
         },
         [
           el("span", { class: "crescer" }, [
@@ -293,6 +322,10 @@ function passoServico() {
         ],
       ),
     ),
+    estado.escolhidos.length > 1
+      ? el("p", { class: "total-servicos", "aria-live": "polite" },
+          `${estado.escolhidos.length} serviços — ${duracao(total.duracaoMin)} — ${moeda(total.precoCentavos)}`)
+      : null,
   );
 }
 
@@ -352,6 +385,7 @@ function passoHorario() {
             class: "dia-botao",
             type: "button",
             "aria-pressed": String(d === estado.dia),
+            disabled: !diaAberto(d),
             onclick: () => {
               estado.dia = d;
               estado.horario = null;
@@ -473,7 +507,7 @@ function passoDados() {
     if (estado.enviando) return;
     estado.enviando = true;
     estado.erro = null;
-    let idCriado = null;
+    let idsCriados = [];
     let itens = produtosDoAgendamento(estado.produtos ?? [], estado.produtosSelecionados);
     try {
       await comCarregamento(botao, "Confirmando…", async () => {
@@ -496,11 +530,11 @@ function passoDados() {
           estado.email,
         );
 
-        idCriado = await criarAgendamento(estado.barbearia.id, {
+        idsCriados = await criarAgendamentos(estado.barbearia.id, {
           dia,
           inicioMin: horario,
           barbeiro,
-          servico,
+          servicos: estado.escolhidos,
           clienteId,
           clienteNome: estado.nome,
           clienteTelefone: estado.telefone,
@@ -511,7 +545,7 @@ function passoDados() {
       });
 
       // guarda no navegador para o cliente poder cancelar depois
-      if (idCriado) lembrar(estado.barbearia.slug, idCriado);
+      for (const id of idsCriados) lembrar(estado.barbearia.slug, id);
 
       // e guarda os dados dele, para o próximo agendamento já vir pronto
       lembrarCliente(estado.barbearia.slug, {
@@ -645,6 +679,7 @@ function telaConfirmado() {
           onclick: () => {
             Object.assign(estado, {
               servico: null,
+              escolhidos: [],
               barbeiro: null,
               horario: null,
               horarios: null,
@@ -697,8 +732,8 @@ function vitrineProdutos() {
   }
 
   return el("section", { class: "passo produtos-publicos" }, [
-    el("h2", { class: "passo-titulo" }, "Produtos opcionais"),
-    el("p", { class: "suave pequeno" }, "Selecione os produtos que deseja retirar no estabelecimento."),
+    el("h2", { class: "passo-titulo" }, `Produtos ${flexoes(estado.barbearia).de}`),
+    el("p", { class: "suave pequeno" }, "Marque o que quiser: peça pelo WhatsApp, sem agendar, ou retire junto com o seu horário."),
     el(
       "div",
       { class: "catalogo", style: { marginTop: "12px" } },
@@ -755,6 +790,7 @@ function vitrineProdutos() {
 
 function resumoProdutos(confirmacao = false) {
   const itens = produtosDoAgendamento(estado.produtos ?? [], estado.produtosSelecionados);
+  const pedido = !confirmacao && itens.length ? linkPedido(itens) : null;
   return el("div", {
     id: confirmacao ? "resumo-produtos-confirmacao" : "resumo-produtos",
     class: "resumo-produtos", "aria-live": "polite",
@@ -762,7 +798,26 @@ function resumoProdutos(confirmacao = false) {
     el("p", {}, "Produtos selecionados"),
     el("ul", {}, itens.map((p) => el("li", {}, `${p.quantidade} × ${p.nome} — ${moeda(p.subtotalCentavos)}`))),
     el("strong", {}, `Total dos produtos: ${moeda(totalProdutos(itens))}`),
+    pedido
+      ? el("a", { class: "btn btn-whatsapp btn-bloco", href: pedido, target: "_blank", rel: "noopener noreferrer" },
+          "Solicitar pelo WhatsApp")
+      : null,
   ] : []);
+}
+
+/** Mensagem pronta para a loja, só com os produtos marcados. */
+function linkPedido(itens) {
+  const b = estado.barbearia;
+  const numero = digitos(b.whatsapp ?? b.telefone ?? "");
+  if (numero.length < 10) return null;
+  const nome = String(estado.nome ?? "").trim();
+  const texto = [
+    `Olá! Quero pedir estes produtos da ${b.nome}:`,
+    ...itens.map((p) => `• ${p.quantidade} × ${p.nome} — ${moeda(p.subtotalCentavos)}`),
+    `Total: ${moeda(totalProdutos(itens))}`,
+    nome ? `Meu nome: ${nome}` : null,
+  ].filter(Boolean).join("\n");
+  return `https://wa.me/${numero.length <= 11 ? `55${numero}` : numero}?text=${encodeURIComponent(texto)}`;
 }
 
 function cartaoMeuAgendamento(a) {
@@ -873,6 +928,7 @@ async function carregarHorarios() {
       barbearia,
       dia,
       barbeiroId: barbeiro.id,
+      barbeiro,
       duracaoMin: servico.duracaoMin,
       reservas,
       bloqueios,

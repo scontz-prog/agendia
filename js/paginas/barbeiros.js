@@ -122,6 +122,13 @@ function abrirForm(bid, barbeiro = null, T = termos(null)) {
     ]),
 
     el("div", { class: "dupla" }, [
+      grupo("Almoço próprio: início", el("input", { class: "campo", name: "intervaloInicio", type: "time", value: barbeiro?.intervaloInicio ?? "" })),
+      grupo("Almoço próprio: fim", el("input", { class: "campo", name: "intervaloFim", type: "time", value: barbeiro?.intervaloFim ?? "" })),
+    ]),
+    el("p", { class: "fraco pequeno", style: { margin: "-8px 0 16px" } },
+      "Deixe em branco para seguir o horário de almoço do estabelecimento."),
+
+    el("div", { class: "dupla" }, [
       grupo("Ordem na agenda", el("input", { class: "campo", name: "ordem", type: "number", value: barbeiro?.ordem ?? 0 })),
       el("label", { class: "marcador", style: { marginTop: "22px" } }, [
         el("input", { type: "checkbox", name: "ativo", checked: barbeiro ? barbeiro.ativo : true }),

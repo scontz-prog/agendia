@@ -33,6 +33,8 @@ function normalizar(dados) {
     fotoUrl: dados.fotoUrl || null,
     ativo: dados.ativo !== false,
     ordem: Number(dados.ordem) || 0,
+    intervaloInicio: dados.intervaloInicio || null,
+    intervaloFim: dados.intervaloFim || null,
   };
 }
 
@@ -41,6 +43,11 @@ export async function salvarBarbeiro(bid, id, dados) {
 
   const registro = normalizar(dados);
   if (registro.nome.length < 2) throw new Error("Informe o nome do barbeiro.");
+
+  const { intervaloInicio: de, intervaloFim: ate } = registro;
+  if ((de || ate) && !(de && ate && ate > de)) {
+    throw new Error("Confira o almoço: preencha início e fim, com o fim depois do início.");
+  }
 
   await conferirLimiteDoPlano(bid, id, registro);
 

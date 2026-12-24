@@ -195,7 +195,12 @@ export async function salvarLogo(bid, logoUrl) {
 export function expedienteDoDia(barbearia, diaSemana) {
   const h = barbearia?.horarios?.[diaSemana] ?? barbearia?.horarios?.[String(diaSemana)];
   if (!h || !h.ativo) return null;
-  return { abre: h.abre, fecha: h.fecha };
+  const temIntervalo = h.intervaloInicio && h.intervaloFim && h.intervaloFim > h.intervaloInicio;
+  return {
+    abre: h.abre,
+    fecha: h.fecha,
+    intervalo: temIntervalo ? { inicio: h.intervaloInicio, fim: h.intervaloFim } : null,
+  };
 }
 
 /**
@@ -205,4 +210,11 @@ export function expedienteDoDia(barbearia, diaSemana) {
  */
 export function linkPublico(slug) {
   return new URL(`agendar.html?b=${encodeURIComponent(slug)}`, location.href).href;
+}
+
+/** Almoço de quem atende: o próprio, se houver; senão o do estabelecimento. */
+export function intervaloDe(expediente, barbeiro) {
+  return barbeiro?.intervaloInicio && barbeiro?.intervaloFim
+    ? { inicio: barbeiro.intervaloInicio, fim: barbeiro.intervaloFim }
+    : expediente?.intervalo ?? null;
 }

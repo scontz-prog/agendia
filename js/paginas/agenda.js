@@ -8,7 +8,7 @@
  */
 
 import { el, render, carregando, vazio, dadosDoForm } from "../lib/dom.js";
-import { abrirModal, fecharModal, sucesso, falha, confirmar, comCarregamento, mensagemDeErro } from "../lib/ui.js";
+import { abrirModal, fecharModal, sucesso, falha, confirmar, comCarregamento, mensagemDeErro, mostrarErro } from "../lib/ui.js";
 import {
   moeda,
   telefone,
@@ -27,7 +27,7 @@ import { contexto } from "../dados/sessao.js";
 import { avatarBarbeiro } from "../lib/marca.js";
 import { calcularHorariosLivres } from "../lib/horarios.js";
 import { termos, flexoes, maiuscula } from "../config/segmentos.js";
-import { expedienteDoDia } from "../dados/barbearias.js";
+import { expedienteDoDia, intervaloDe } from "../dados/barbearias.js";
 import { listarBarbeiros } from "../dados/barbeiros.js";
 import { listarServicos } from "../dados/servicos.js";
 import { listarClientes, salvarCliente } from "../dados/clientes.js";
@@ -35,7 +35,10 @@ import { listarBloqueiosDoDia, bloqueado } from "../dados/bloqueios.js";
 import {
   listarAgendamentosDoDia,
   listarAgendamentosDoPeriodo,
-  criarAgendamento,
+  criarAgendamentos,
+  duracaoTotal,
+  horariosDisponiveis,
+  listarReservasDoDia,
   atualizarStatus,
   excluirAgendamento,
 } from "../dados/agendamentos.js";
@@ -101,7 +104,16 @@ export async function telaAgenda({ container, params, ehAtual }) {
     porDia.set(a.dia, (porDia.get(a.dia) ?? 0) + 1);
   }
 
-  const estado = { barbearia, dia, hoje, barbeiros, servicos, clientes, agendamentos, bloqueios, expediente, porDia };
+  // o almoço de cada um aparece como período ocupado na coluna dele
+  const almocos = !expediente ? [] : barbeiros.flatMap((b) => {
+    const almoco = intervaloDe(expediente, b);
+    return almoco
+      ? [{ barbeiroId: b.id, inicioMin: horaParaMinutos(almoco.inicio), fimMin: horaParaMinutos(almoco.fim), motivo: "Almoço" }]
+      : [];
+  });
+  const ocupacoes = [...bloqueios, ...almocos];
+
+  const estado = { barbearia, dia, hoje, barbeiros, servicos, clientes, agendamentos, bloqueios: ocupacoes, expediente, porDia };
 
   render(
     container,
@@ -435,6 +447,8 @@ function horaSugerida({ expediente, barbearia, dia, hoje }) {
 /* ------------------------------------------------------------------ */
 /* Novo agendamento                                                    */
 /* ------------------------------------------------------------------ */
+const OUTRO_HORARIO = "outro";
+
 function abrirNovo(estado, barbeiroId, hora) {
   const { barbeiros, servicos, clientes, dia, barbearia } = estado;
   const T = termos(barbearia);
@@ -447,33 +461,125 @@ function abrirNovo(estado, barbeiroId, hora) {
     return;
   }
 
-  const erro = el("div", { class: "aviso aviso-erro oculto" });
-  const fim = el("p", { class: "fraco pequeno", style: { marginTop: "6px" } });
+  const erro = el("div", { class: "aviso aviso-erro oculto", role: "alert" });
+  const resumo = el("p", { class: "fraco pequeno", style: { marginTop: "6px" } });
 
-  const selServico = el(
+  const inputDia = el("input", { type: "hidden", name: "dia", value: "" });
+  const calendario = el("div", { class: "mini-calendario" });
+  const fechado = (data) => !expedienteDoDia(barbearia, diaDaSemana(data));
+  let mesNaTela = dia.slice(0, 7);
+  inputDia.value = fechado(dia) ? "" : dia;
+
+  function desenharCalendario() {
+    const [ano, mes] = mesNaTela.split("-").map(Number);
+    const primeiro = new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay();
+    const total = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+    const mudarMes = (passo) => {
+      mesNaTela = new Date(Date.UTC(ano, mes - 1 + passo, 1)).toISOString().slice(0, 7);
+      desenharCalendario();
+    };
+    const dias = Array.from({ length: total }, (_, i) => {
+      const data = `${mesNaTela}-${String(i + 1).padStart(2, "0")}`;
+      return el("button", {
+        type: "button",
+        class: `dia-mes ${data === inputDia.value ? "escolhido" : ""}`,
+        disabled: fechado(data),
+        "aria-label": `${dataLonga(data)}${fechado(data) ? " — fechado" : ""}`,
+        "aria-pressed": String(data === inputDia.value),
+        onclick: () => {
+          inputDia.value = data;
+          desenharCalendario();
+          listarHorarios();
+        },
+      }, String(i + 1));
+    });
+    calendario.replaceChildren(
+      el("div", { class: "calendario-topo" }, [
+        el("button", { class: "navegar", type: "button", "aria-label": "Mês anterior", onclick: () => mudarMes(-1) }, "‹"),
+        el("p", { class: "mes-nome" }, mesPorExtenso(`${mesNaTela}-01`)),
+        el("button", { class: "navegar", type: "button", "aria-label": "Próximo mês", onclick: () => mudarMes(1) }, "›"),
+      ]),
+      el("div", { class: "calendario-grade" }, [
+        ...DIAS_CURTOS.map((d) => el("span", { class: "cabecalho-dia", "aria-hidden": "true" }, d)),
+        ...Array.from({ length: primeiro }, () => el("span", { "aria-hidden": "true" })),
+        ...dias,
+      ]),
+      el("p", { class: "fraco pequeno" }, inputDia.value ? dataLonga(inputDia.value) : "Escolha um dia aberto."),
+    );
+  }
+  const selBarbeiro = el(
     "select",
-    { class: "campo", name: "servicoId", required: true, onchange: atualizarFim },
-    servicos.map((s) =>
-      el("option", { value: s.id },
-        `${s.nome} — ${moeda(s.precoCentavos)} — ${duracao(s.duracaoMin)}`),
-    ),
+    { class: "campo", name: "barbeiroId", required: true, onchange: listarHorarios },
+    barbeiros.map((b) => el("option", { value: b.id, selected: b.id === barbeiroId }, b.nome)),
   );
 
-  const inputHora = el("input", {
-    class: "campo",
-    type: "time",
-    name: "hora",
-    value: hora,
-    step: 900,
-    required: true,
-    onchange: atualizarFim,
-  });
+  const caixasServico = servicos.map((s, i) =>
+    el("input", { type: "checkbox", value: s.id, checked: i === 0, onchange: listarHorarios }));
+  const listaServicos = el("div", { class: "lista-servicos" }, servicos.map((s, i) =>
+    el("label", { class: "marcador" }, [
+      caixasServico[i],
+      el("span", { class: "crescer" }, s.nome),
+      el("span", { class: "fraco pequeno" }, `${moeda(s.precoCentavos)} · ${duracao(s.duracaoMin)}`),
+    ])));
+  const marcados = () => servicos.filter((_, i) => caixasServico[i].checked);
 
-  function atualizarFim() {
-    const servico = servicos.find((s) => s.id === selServico.value);
-    if (!servico) return;
-    const termina = horaParaMinutos(inputHora.value) + servico.duracaoMin;
-    fim.textContent = `Termina às ${minutosParaHora(termina)}.`;
+  const selHora = el("select", { class: "campo", name: "hora", "aria-label": "Horário", onchange: mostrarResumo });
+  const inputOutro = el("input", { class: "campo oculto", type: "time", name: "outraHora", step: 900, value: hora, "aria-label": "Outro horário", style: { marginTop: "8px" }, onchange: mostrarResumo });
+
+  const inicioEscolhido = () => {
+    const valor = selHora.value === OUTRO_HORARIO ? inputOutro.value : selHora.value;
+    return valor ? horaParaMinutos(valor) : null;
+  };
+
+  function mostrarResumo() {
+    inputOutro.classList.toggle("oculto", selHora.value !== OUTRO_HORARIO);
+    const lista = marcados();
+    const inicio = inicioEscolhido();
+    if (!lista.length) {
+      resumo.textContent = `Marque ao menos um ${T.servico}.`;
+      return;
+    }
+    const total = lista.reduce((t, s) => t + (s.precoCentavos ?? 0), 0);
+    resumo.textContent = `${duracao(duracaoTotal(lista))} — ${moeda(total)}` +
+      (inicio === null ? "" : ` — termina às ${minutosParaHora(inicio + duracaoTotal(lista))}`);
+  }
+
+  // Só a busca mais recente escreve na lista.
+  let busca = 0;
+  async function listarHorarios() {
+    const minha = ++busca;
+    const data = inputDia.value;
+    const anterior = selHora.value && selHora.value !== OUTRO_HORARIO ? selHora.value : hora;
+    mostrarResumo();
+    if (!data || !marcados().length) {
+      selHora.replaceChildren();
+      return;
+    }
+
+    let livres = [];
+    try {
+      const [reservas, bloqueios] = await Promise.all([
+        listarReservasDoDia(barbearia.id, data),
+        listarBloqueiosDoDia(barbearia.id, data),
+      ]);
+      livres = horariosDisponiveis({
+        barbearia, dia: data, barbeiroId: selBarbeiro.value,
+        barbeiro: barbeiros.find((b) => b.id === selBarbeiro.value),
+        duracaoMin: duracaoTotal(marcados()), reservas, bloqueios, incluirPassado: true,
+      }).map(minutosParaHora);
+    } catch (falhou) {
+      console.error(falhou);
+    }
+    if (minha !== busca) return;
+
+    const escolhido = livres.includes(anterior) ? anterior : livres.find((h) => h >= anterior) ?? livres[0];
+    selHora.replaceChildren(
+      ...livres.map((h) => el("option", { value: h, selected: h === escolhido }, h)),
+      el("option", { value: OUTRO_HORARIO }, livres.length ? "Outro horário (encaixe)…" : "Sem horário livre — digitar…"),
+    );
+    // sem vaga na lista, o campo de digitar aparece sozinho
+    if (!livres.length) selHora.value = OUTRO_HORARIO;
+    mostrarResumo();
   }
 
   // cliente: escolher um cadastrado ou digitar um novo
@@ -482,13 +588,11 @@ function abrirNovo(estado, barbeiroId, hora) {
     { class: "campo", name: "clienteId" },
     [
       el("option", { value: "" }, "— novo cliente —"),
-      ...clientes.map((c) =>
-        el("option", { value: c.id }, `${c.nome} — ${telefone(c.telefone)}`),
-      ),
+      ...clientes.map((c) => el("option", { value: c.id }, `${c.nome} — ${telefone(c.telefone)}`)),
     ],
   );
 
-  const camposNovo = el("div", { class: "dupla" }, [
+  const camposNovo = el("div", { class: "dupla", style: { marginTop: "8px" } }, [
     el("input", { class: "campo", name: "clienteNome", placeholder: "Nome do cliente", "aria-label": "Nome do cliente" }),
     el("input", {
       class: "campo",
@@ -505,17 +609,10 @@ function abrirNovo(estado, barbeiroId, hora) {
   });
 
   const form = el("form", { onsubmit: enviar }, [
-    el("div", { class: "dupla" }, [
-      grupo(maiuscula(T.profissional), el(
-        "select",
-        { class: "campo", name: "barbeiroId", required: true },
-        barbeiros.map((b) =>
-          el("option", { value: b.id, selected: b.id === barbeiroId }, b.nome),
-        ),
-      )),
-      grupo("Horário", inputHora),
-    ]),
-    grupo(maiuscula(T.servico), selServico, fim),
+    grupo("Data", calendario, inputDia),
+    grupo("Horário", selHora, inputOutro),
+    grupo(maiuscula(T.profissional), selBarbeiro),
+    grupo(`${maiuscula(T.servicos)} (pode marcar mais de um)`, listaServicos, resumo),
     grupo(maiuscula(T.cliente), selCliente, camposNovo),
     grupo("Observações", el("input", { class: "campo", name: "observacoes", placeholder: "Opcional" })),
     erro,
@@ -532,8 +629,22 @@ function abrirNovo(estado, barbeiroId, hora) {
     const botao = form.querySelector('button[type="submit"]');
 
     try {
-      const servico = servicos.find((s) => s.id === dados.servicoId);
+      const lista = marcados();
+      const inicioMin = inicioEscolhido();
+      if (!lista.length) throw new Error(`Marque ao menos um ${T.servico}.`);
+      if (!dados.dia) throw new Error("Escolha a data.");
+      if (inicioMin === null) throw new Error("Escolha o horário.");
       const barbeiro = barbeiros.find((b) => b.id === dados.barbeiroId);
+
+      // Encaixe pode sair do expediente, mas não cair no almoço nem num bloqueio.
+      const fim = inicioMin + duracaoTotal(lista);
+      const almoco = intervaloDe(expedienteDoDia(barbearia, diaDaSemana(dados.dia)), barbeiro);
+      if (almoco && inicioMin < horaParaMinutos(almoco.fim) && fim > horaParaMinutos(almoco.inicio)) {
+        throw new Error(`Esse horário cai no almoço (${almoco.inicio} às ${almoco.fim}).`);
+      }
+      if (bloqueado(await listarBloqueiosDoDia(barbearia.id, dados.dia), barbeiro.id, inicioMin, fim)) {
+        throw new Error("Esse horário está bloqueado na agenda.");
+      }
 
       let clienteId = dados.clienteId;
       let clienteNome = clientes.find((c) => c.id === clienteId)?.nome;
@@ -549,11 +660,11 @@ function abrirNovo(estado, barbeiroId, hora) {
           clienteTelefone = dados.clienteTelefone;
         }
 
-        await criarAgendamento(barbearia.id, {
-          dia,
-          inicioMin: horaParaMinutos(dados.hora),
+        await criarAgendamentos(barbearia.id, {
+          dia: dados.dia,
+          inicioMin,
           barbeiro,
-          servico,
+          servicos: lista,
           clienteId,
           clienteNome,
           clienteTelefone,
@@ -566,15 +677,18 @@ function abrirNovo(estado, barbeiroId, hora) {
 
       fecharModal();
       sucesso("Agendamento criado.");
-      recarregarRota();
+      // mostra o dia em que o horário foi marcado
+      if (dados.dia !== dia) irPara(`/agenda?dia=${dados.dia}`);
+      else recarregarRota();
     } catch (falhou) {
-      erro.textContent = mensagemDeErro(falhou);
-      erro.classList.remove("oculto");
+      mostrarErro(erro, mensagemDeErro(falhou));
+      erro.scrollIntoView({ block: "nearest" });
     }
   }
 
+  desenharCalendario();
   abrirModal("Novo agendamento", form);
-  atualizarFim();
+  listarHorarios();
 }
 
 /* ------------------------------------------------------------------ */

@@ -25,6 +25,7 @@ function ponta(direcao) {
 
 function acomodar(limite, amplitude) {
   if (!limite || limite === limiteAtual || movimentoReduzido.matches) return;
+  if (document.querySelector(".modal")) return; // com janela aberta, o fundo fica quieto
   limiteAtual = limite;
   const alvo = document.querySelector(".app-conteudo, .pagina-publica, body > main");
   const y = limite === "fim" ? -amplitude : amplitude;

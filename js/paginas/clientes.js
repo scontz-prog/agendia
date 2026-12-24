@@ -26,6 +26,7 @@ import { termos, maiuscula } from "../config/segmentos.js";
 import {
   listarClientes,
   salvarCliente,
+  atualizarCliente,
   excluirCliente,
   filtrarClientes,
 } from "../dados/clientes.js";
@@ -191,8 +192,8 @@ function abrirForm(bid, cliente = null) {
         name: "telefone",
         type: "tel",
         required: true,
-        // o telefone é o identificador do cliente: mudar viraria outro cadastro
-        readonly: Boolean(cliente),
+        // trocar o número move a ficha inteira: só dono ou gerente
+        readonly: Boolean(cliente) && !ehGestor(),
         value: telefone(cliente?.telefone),
         placeholder: "(79) 99999-0000",
         oninput: (e) => (e.target.value = mascararTelefone(e.target.value)),
@@ -239,7 +240,9 @@ function abrirForm(bid, cliente = null) {
 
     try {
       await comCarregamento(botao, "Salvando…", () =>
-        salvarCliente(bid, dadosDoForm(form)),
+        cliente
+          ? atualizarCliente(bid, cliente.id, dadosDoForm(form))
+          : salvarCliente(bid, dadosDoForm(form)),
       );
       fecharModal();
       sucesso("Cliente salvo.");

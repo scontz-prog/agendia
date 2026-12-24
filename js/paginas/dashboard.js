@@ -144,12 +144,12 @@ function resumoDoDia(lista) {
     faltaram: conta("faltou"),
     aguardando: conta("agendado"),
     previsto: soma((a) => ["agendado", "confirmado", "realizado"].includes(a.status)),
-    realizado: soma((a) => a.status === "realizado"),
+    realizado: soma((a) => a.status === "realizado" && !a.pagamentoPendente),
   };
 }
 
 function resumoDoMes(lista) {
-  const realizados = lista.filter((a) => a.status === "realizado");
+  const realizados = lista.filter((a) => a.status === "realizado" && !a.pagamentoPendente);
   const faturado = realizados.reduce((t, a) => t + (a.precoCentavos ?? 0), 0);
   const comissoes = realizados.reduce(
     (t, a) => t + Math.round(((a.precoCentavos ?? 0) * (a.comissaoPercentual ?? 0)) / 100),
@@ -221,6 +221,7 @@ function linhaAgendamento(a, barbearia, T) {
         await registrarVisita(barbearia.id, a.clienteId, {
           dia: a.dia,
           precoCentavos: a.precoCentavos,
+          continuacao: a.continuacao,
         });
       }
       sucesso(status === "realizado" ? "Atendimento registrado." : "Falta registrada.");

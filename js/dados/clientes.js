@@ -17,9 +17,11 @@ import {
   where,
   orderBy,
   limit,
+  runTransaction,
+  db,
   serverTimestamp,
 } from "../config/firebase.js";
-import { colClientes, refCliente, paraLista, paraObjeto } from "./base.js";
+import { colClientes, refCliente, colAgendamentos, refAgendamento, paraLista, paraObjeto } from "./base.js";
 import { digitos } from "../lib/formato.js";
 import { exigirContaAtiva } from "./situacao.js";
 
@@ -110,13 +112,13 @@ export async function registrarClientePublico(bid, nome, telefoneBruto, emailBru
 }
 
 /** Chamado quando um atendimento é marcado como realizado. */
-export async function registrarVisita(bid, clienteId, { dia, precoCentavos }) {
+export async function registrarVisita(bid, clienteId, { dia, precoCentavos, continuacao = false }) {
   const atual = await getDoc(refCliente(bid, clienteId));
   if (!atual.exists()) return;
 
   const dados = atual.data();
   await updateDoc(refCliente(bid, clienteId), {
-    totalVisitas: (dados.totalVisitas ?? 0) + 1,
+    totalVisitas: (dados.totalVisitas ?? 0) + (continuacao ? 0 : 1),
     totalGastoCentavos: (dados.totalGastoCentavos ?? 0) + (precoCentavos ?? 0),
     ultimaVisitaDia:
       !dados.ultimaVisitaDia || dia > dados.ultimaVisitaDia ? dia : dados.ultimaVisitaDia,
@@ -154,4 +156,57 @@ export function filtrarClientes(clientes, termo) {
       c.nome?.toLowerCase().includes(t) ||
       (soDigitos && String(c.telefone ?? "").includes(soDigitos)),
   );
+}
+
+/**
+ * Edita uma ficha existente e leva a mudança para os agendamentos dela.
+ *
+ * O telefone é o identificador do cliente. Trocá-lo significa mover a
+ * ficha (com histórico e totais) para o novo número e religar os
+ * atendimentos, tudo numa única transação: ou muda tudo, ou nada.
+ */
+export async function atualizarCliente(bid, idAtual, dados) {
+  exigirContaAtiva();
+
+  const telefone = digitos(dados.telefone);
+  const nome = String(dados.nome ?? "").trim();
+  const email = String(dados.email ?? "").trim().toLowerCase() || null;
+  if (nome.length < 2) throw new Error("Informe o nome do cliente.");
+  if (telefone.length < 10) throw new Error("Informe um telefone com DDD.");
+
+  const agendamentos = paraLista(
+    await getDocs(query(colAgendamentos(bid), where("clienteId", "==", idAtual))),
+  );
+  const mudouTelefone = telefone !== idAtual;
+
+  await runTransaction(db, async (tx) => {
+    const atual = await tx.get(refCliente(bid, idAtual));
+    if (!atual.exists()) throw new Error("Esta ficha não existe mais.");
+    if (mudouTelefone && (await tx.get(refCliente(bid, telefone))).exists()) {
+      throw new Error("Já existe um cliente com esse telefone.");
+    }
+
+    tx.set(refCliente(bid, telefone), {
+      ...atual.data(),
+      nome,
+      telefone,
+      email,
+      nascimento: dados.nascimento || null,
+      observacoes: dados.observacoes || null,
+    });
+    if (mudouTelefone) tx.delete(refCliente(bid, idAtual));
+
+    for (const a of agendamentos) {
+      const ativo = ["agendado", "confirmado"].includes(a.status);
+      tx.update(refAgendamento(bid, a.id), {
+        clienteId: telefone,
+        clienteNome: nome,
+        clienteTelefone: telefone,
+        // lembretes dos horários que ainda vão acontecer
+        ...(ativo ? { clienteEmail: email } : {}),
+      });
+    }
+  });
+
+  return telefone;
 }

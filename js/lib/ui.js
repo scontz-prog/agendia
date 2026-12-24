@@ -64,7 +64,10 @@ export function abrirModal(titulo, conteudo) {
   document.addEventListener("keydown", aoTeclar);
 
   // foca o primeiro campo: no celular já abre o teclado no lugar certo
-  const primeiro = caixa.querySelector("input, select, textarea, button");
+  // No toque, o teclado subindo sozinho cobriria o formulário.
+  const primeiro = matchMedia("(pointer: coarse)").matches
+    ? caixa.querySelector(".modal-fechar")
+    : caixa.querySelector("input, select, textarea");
   primeiro?.focus({ preventScroll: true });
 
   modalAberto = modal;
