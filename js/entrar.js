@@ -32,6 +32,8 @@ import {
   contexto,
   sair,
 } from "./dados/sessao.js";
+import { conferirPrazo, descartarSessao, motivoDaSaida, textoDaSaida } from "./dados/prazo.js";
+import { comOlho } from "./lib/senha.js";
 import { criarBarbearia } from "./dados/barbearias.js";
 import { souAdministrador } from "./dados/admin.js";
 import {
@@ -50,8 +52,20 @@ const extra = $("#extra");
 /* Roteamento simples pelo hash                                        */
 /* ------------------------------------------------------------------ */
 let jaRedirecionou = false;
+let avisoDeSaida = textoDaSaida(motivoDaSaida());
 
 observarSessao(async (ctx) => {
+  if (ctx?.usuario) {
+    // sessão vencida não entra: pede e-mail e senha de novo
+    const vencida = await conferirPrazo(ctx.usuario, "equipe");
+    if (vencida) {
+      avisoDeSaida = textoDaSaida(vencida);
+      await descartarSessao();
+      return;
+    }
+    avisoDeSaida = null;
+  }
+
   if (ctx?.perfil && ctx?.barbearia) {
     if (jaRedirecionou) return;
     jaRedirecionou = true;
@@ -92,6 +106,11 @@ function marcarModoAuth(modo) {
 /* ------------------------------------------------------------------ */
 /* Aviso do modo atual                                                 */
 /* ------------------------------------------------------------------ */
+function avisoSessao() {
+  if (!avisoDeSaida) return null;
+  return el("div", { class: "aviso aviso-info", role: "status" }, avisoDeSaida);
+}
+
 function avisoModo() {
   if (modoLocal) return null;
   if (!configPendente) return null;
@@ -272,7 +291,7 @@ function telaLogin() {
       // volta para dentro do formulário, senão a senha errada fica muda.
       erro.classList.add("oculto");
       form.querySelector('button[type="submit"]').before(erro);
-      conteudo.replaceChildren(avisoModo() ?? "", form,
+      conteudo.replaceChildren(avisoSessao() ?? "", avisoModo() ?? "", form,
         el("a", { class: "auth-email-link", href: "#criar" }, "Criar conta com email"),
         el("button", {
         class: "auth-email-link auth-voltar", type: "button",
@@ -283,7 +302,7 @@ function telaLogin() {
     },
   }, "Continuar com email", ultimoLogin === "email" ? el("span", { class: "auth-last" }, "Último usado") : null);
 
-  render(conteudo, avisoModo(), erro, botaoApple, botaoGoogle, botaoEmail);
+  render(conteudo, avisoSessao(), avisoModo(), erro, botaoApple, botaoGoogle, botaoEmail);
 
   render(extra, painelDemo());
   render(rodape, "");
@@ -520,7 +539,7 @@ function campo({
 
   return el("div", { class: "grupo" }, [
     el("label", { class: "rotulo", for: id }, rotulo),
-    input,
+    tipo === "password" ? comOlho(input) : input,
   ]);
 }
 

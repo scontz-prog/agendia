@@ -24,7 +24,8 @@ import {
   comCarregamento,
 } from "./lib/ui.js";
 import { telefone, moeda } from "./lib/formato.js";
-import { auth, onAuthStateChanged, signOut, modoLocal } from "./config/firebase.js";
+import { auth, onAuthStateChanged, modoLocal } from "./config/firebase.js";
+import { vigiarSessao, encerrar, barrarVolta } from "./dados/prazo.js";
 import { LISTA_PLANOS, plano as obterPlano, rotuloLimite } from "./config/planos.js";
 import {
   minhaFichaAdmin,
@@ -67,6 +68,8 @@ let aba = "contas";
 /* ------------------------------------------------------------------ */
 let iniciado = false;
 
+barrarVolta();
+
 onAuthStateChanged(auth, async (usuario) => {
   if (!usuario || usuario.isAnonymous) {
     location.replace("admin-entrar.html");
@@ -75,13 +78,14 @@ onAuthStateChanged(auth, async (usuario) => {
   if (iniciado) return;
   iniciado = true;
 
+  if (!(await vigiarSessao(usuario, "admin", "admin-entrar.html"))) return;
+
   $("#admin-usuario").textContent = usuario.email ?? "";
 
   for (const botao of document.querySelectorAll("[data-sair]")) {
-    botao.addEventListener("click", async () => {
-      await signOut(auth);
-      location.replace("admin-entrar.html");
-    });
+    botao.addEventListener("click", () =>
+      encerrar("admin-entrar.html").catch(() => falha("Não foi possível sair. Tente de novo.")),
+    );
   }
 
   euAdmin = await minhaFichaAdmin();

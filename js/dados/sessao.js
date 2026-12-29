@@ -91,6 +91,9 @@ export async function sair() {
  */
 export async function entrarComoVisitante() {
   exigirConfig();
+  // sem esperar, o link público aberto por quem está logado trocaria a
+  // conta dele pela de visitante
+  await auth.authStateReady?.();
   if (auth.currentUser) return auth.currentUser;
   const cred = await signInAnonymously(auth);
   return cred.user;

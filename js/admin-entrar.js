@@ -17,15 +17,26 @@ import { falha, mensagemDeErro, comCarregamento, toast, mostrarErro } from "./li
 import { configPendente, modoLocal, CONTA_ADMIN, resetarDados } from "./config/firebase.js";
 import { entrar, recuperarSenha, observarSessao, sair } from "./dados/sessao.js";
 import { souAdministrador } from "./dados/admin.js";
+import { conferirPrazo, descartarSessao, motivoDaSaida, textoDaSaida } from "./dados/prazo.js";
+import { comOlho } from "./lib/senha.js";
 
 const conteudo = $("#conteudo");
 const extra = $("#extra");
 
 let jaRedirecionou = false;
+let avisoDeSaida = textoDaSaida(motivoDaSaida());
 
 observarSessao(async (ctx) => {
   if (ctx?.usuario) {
-    if (await souAdministrador()) {
+    const admin = await souAdministrador();
+    const vencida = await conferirPrazo(ctx.usuario, admin ? "admin" : "equipe");
+    if (vencida) {
+      avisoDeSaida = textoDaSaida(vencida);
+      await descartarSessao();
+      return;
+    }
+    avisoDeSaida = null;
+    if (admin) {
       if (jaRedirecionou) return;
       jaRedirecionou = true;
       location.replace("admin.html");
@@ -73,7 +84,7 @@ function telaLogin() {
       ]),
       el("div", { class: "grupo" }, [
         el("label", { class: "rotulo", for: "senha" }, "Senha"),
-        el("input", {
+        comOlho(el("input", {
           class: "campo",
           id: "senha",
           name: "senha",
@@ -81,7 +92,7 @@ function telaLogin() {
           autocomplete: "current-password",
           required: true,
           placeholder: "••••••••",
-        }),
+        })),
       ]),
       erro,
       el("button", { class: "btn btn-primario btn-bloco", type: "submit", style: { marginTop: "16px" } },
@@ -110,6 +121,9 @@ function telaLogin() {
 
   render(
     conteudo,
+    avisoDeSaida
+      ? el("div", { class: "aviso aviso-info", role: "status", style: { marginBottom: "16px" } }, avisoDeSaida)
+      : null,
     !modoLocal && configPendente
       ? el("div", { class: "aviso aviso-info", style: { marginBottom: "16px" } }, [
           "Preencha ",

@@ -1245,3 +1245,25 @@ select.campo {
   .relatorio .indicadores > * { padding-inline: 10px; }
   .relatorio .indicadores dd { font-size: 1.2rem; overflow-wrap: normal; white-space: nowrap; }
 }
+
+/* olho dentro do campo de senha */
+.campo-senha { position: relative; }
+/* o mesmo respiro dos dois lados mantém o texto centralizado */
+.campo-senha .campo { padding-inline: 48px; }
+.olho {
+  position: absolute; top: 50%; right: 2px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 44px; height: 40px;
+  border: 0; border-radius: var(--raio-sm); background: none;
+  color: var(--texto-suave); cursor: pointer;
+}
+.olho:focus-visible { outline: 2px solid var(--borda-forte); }
+input[type="password"]::-ms-reveal { display: none; }
+
+/* aviso de sessão prestes a expirar: fica por cima de qualquer modal */
+.sessao-aviso {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  padding: 20px; background: rgb(0 0 0 / .55);
+}
+.sessao-aviso .cartao { width: min(100%, 380px); display: grid; gap: 12px; text-align: center; }
+.sessao-aviso h2 { font-size: 1.125rem; }
+.sessao-aviso-acoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }

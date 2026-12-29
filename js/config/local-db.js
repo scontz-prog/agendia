@@ -468,6 +468,10 @@ function comoUsuario(registro) {
     email: registro.email,
     displayName: registro.displayName ?? null,
     isAnonymous: Boolean(registro.isAnonymous),
+    // como no Firebase: a hora em que a senha foi digitada
+    getIdTokenResult: async () => ({
+      authTime: new Date(ler(`agendia:login-em:${registro.uid}`, Date.now())).toISOString(),
+    }),
   };
 }
 
@@ -475,7 +479,9 @@ function comoUsuario(registro) {
 (function restaurar() {
   const uid = ler(CHAVE_SESSAO, null);
   const registro = uid && usuarios.find((u) => u.uid === uid);
-  if (registro) usuarioAtual = comoUsuario(registro);
+  if (!registro) return;
+  if (!ler(`agendia:login-em:${uid}`, null)) escrever(`agendia:login-em:${uid}`, Date.now());
+  usuarioAtual = comoUsuario(registro);
 })();
 
 export function onAuthStateChanged(_auth, callback) {
@@ -494,6 +500,7 @@ export async function signInWithEmailAndPassword(_auth, email, senha) {
   }
   usuarioAtual = comoUsuario(registro);
   escrever(CHAVE_SESSAO, registro.uid);
+  escrever(`agendia:login-em:${registro.uid}`, Date.now());
   publicar();
   return { user: usuarioAtual };
 }
@@ -517,6 +524,7 @@ export async function createUserWithEmailAndPassword(_auth, email, senha) {
   const registro = registrarLogin(email, senha);
   usuarioAtual = comoUsuario(registro);
   escrever(CHAVE_SESSAO, registro.uid);
+  escrever(`agendia:login-em:${registro.uid}`, Date.now());
   publicar();
   return { user: usuarioAtual };
 }

@@ -3,7 +3,8 @@
 import { $, $$, render, el } from "./lib/dom.js";
 import { registrar, iniciarRoteador, rotaAtual } from "./lib/router.js";
 import { toast, falha, abrirModal } from "./lib/ui.js";
-import { observarSessao, sair, contexto } from "./dados/sessao.js";
+import { observarSessao, contexto } from "./dados/sessao.js";
+import { vigiarSessao, encerrar, barrarVolta } from "./dados/prazo.js";
 import { linkPublico } from "./dados/barbearias.js";
 import { marcaAgendia, simboloAgendia, marcaBarbearia } from "./lib/marca.js";
 import { termos, maiuscula } from "./config/segmentos.js";
@@ -26,11 +27,28 @@ let iniciado = false;
 /* ------------------------------------------------------------------ */
 /* Sessão                                                              */
 /* ------------------------------------------------------------------ */
-observarSessao((ctx) => {
+barrarVolta();
+
+// Ligado aqui, e não em montar(): o "Sair" precisa funcionar também nas
+// telas de espera e de erro.
+document.addEventListener("click", async (evento) => {
+  if (!evento.target.closest("[data-sair]")) return;
+  try {
+    await encerrar("entrar.html");
+  } catch (erro) {
+    falha("Não foi possível sair. Tente de novo.");
+    console.error(erro);
+  }
+});
+
+observarSessao(async (ctx) => {
   if (!ctx?.usuario) {
     location.replace("entrar.html");
     return;
   }
+
+  // antes de mostrar qualquer dado: a sessão ainda está no prazo?
+  if (!(await vigiarSessao(ctx.usuario, "equipe", "entrar.html"))) return;
 
   // Falha ao carregar (rede, permissão) NÃO é "conta sem estabelecimento".
   // Antes os dois casos caíam no mesmo redirecionamento para entrar.html,
@@ -73,14 +91,7 @@ function telaSemPainel(...filhos) {
       el("div", { class: "linha", style: { justifyContent: "center", marginTop: "18px", flexWrap: "wrap" } }, [
         el("button", { class: "btn btn-primario", type: "button", onclick: () => location.reload() },
           "Verificar novamente"),
-        el("button", {
-          class: "btn btn-secundario",
-          type: "button",
-          onclick: async () => {
-            await sair();
-            location.replace("entrar.html");
-          },
-        }, "Sair"),
+        el("button", { class: "btn btn-secundario", type: "button", "data-sair": true }, "Sair"),
       ]),
     ]),
   );
@@ -149,18 +160,6 @@ function montar(ctx) {
   rotularNavegacao(barbearia);
   montarBotaoLink(barbearia.slug);
   avisarSeSuspensa(barbearia);
-
-  for (const botao of $$("[data-sair]")) {
-    botao.addEventListener("click", async () => {
-      try {
-        await sair();
-        location.replace("entrar.html");
-      } catch (erro) {
-        falha("Não foi possível sair. Tente de novo.");
-        console.error(erro);
-      }
-    });
-  }
 
   // O barbeiro tem uma tela só: a agenda dele. As demais rotas nem são
   // registradas — esconder o item de menu e deixar a rota funcionando

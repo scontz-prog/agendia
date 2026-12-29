@@ -29,12 +29,24 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // Prazo máximo de uma sessão: conta desde que a senha foi digitada,
+    // hora que o próprio Firebase grava no token e o navegador não altera.
+    // Os mesmos valores estão em js/dados/prazo.js.
+    function loginRecente(segundos) {
+      return request.time.toMillis() / 1000 - request.auth.token.auth_time < segundos;
+    }
+
+    // equipe do estabelecimento: 7 dias
+    function sessaoDaEquipe() {
+      return loginRecente(7 * 24 * 60 * 60);
+    }
+
     function perfil() {
       return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
     }
 
     function temPerfil() {
-      return logado() &&
+      return logado() && sessaoDaEquipe() &&
              exists(/databases/$(database)/documents/usuarios/$(request.auth.uid));
     }
 
@@ -56,8 +68,9 @@ service cloud.firestore {
     // O PRIMEIRO desses documentos é criado à mão no console do Firebase.
     // Depois dele, só um administrador principal cria outros — e nunca
     // outro principal, que continua sendo decisão de console.
+    // administração da plataforma: 12 horas
     function ehAdmin() {
-      return logado() &&
+      return logado() && loginRecente(12 * 60 * 60) &&
              exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
@@ -196,6 +209,7 @@ service cloud.firestore {
         // o próprio nome, sim; migrar de barbearia ou mudar o próprio
         // papel, não
         (request.auth.uid == uid
+          && sessaoDaEquipe()
           && request.resource.data.barbeariaId == resource.data.barbeariaId
           && request.resource.data.papel == resource.data.papel)
 
