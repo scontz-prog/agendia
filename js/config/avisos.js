@@ -4,4 +4,4 @@
  * verificação automática de 5 em 5 minutos. Não é segredo: chamar este
  * endereço só faz o script olhar a fila de envios.
  */
-export const URL_AVISOS = "";
+export const URL_AVISOS = "https://script.google.com/macros/s/AKfycby6NHoZR0MB6rsbCuUJ1L0ufXm1pMO91QrECdTIQbimjsqAm1V6Tvz1mbo4Lnwbm5b60g/exec";
