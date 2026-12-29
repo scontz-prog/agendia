@@ -32,6 +32,9 @@ const subDoc = (bid, nome, id) => doc(db, "barbearias", bid, nome, id);
 export const colBarbeiros = (bid) => sub(bid, "barbeiros");
 export const refBarbeiro = (bid, id) => subDoc(bid, "barbeiros", id);
 
+// e-mail do profissional: fica fora de `barbeiros`, que é leitura pública
+export const refContato = (bid, id) => subDoc(bid, "contatos", id);
+
 export const colServicos = (bid) => sub(bid, "servicos");
 export const refServico = (bid, id) => subDoc(bid, "servicos", id);
 

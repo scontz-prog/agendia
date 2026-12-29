@@ -44,6 +44,7 @@ import { bloqueado } from "./bloqueios.js";
 import { horaParaMinutos, diaDaSemana, digitos } from "../lib/formato.js";
 import { jaPassou, agoraNaBarbearia } from "../lib/fuso.js";
 import { exigirContaAtiva } from "./situacao.js";
+import { notificar } from "./notificacoes.js";
 import { calcularHorariosLivres } from "../lib/horarios.js";
 
 export const STATUS = ["agendado", "confirmado", "realizado", "cancelado", "faltou"];
@@ -231,7 +232,7 @@ export async function criarAgendamentos(bid, dados) {
     };
   });
 
-  return runTransaction(db, async (tx) => {
+  const ids = await runTransaction(db, async (tx) => {
     // Todas as leituras antes de qualquer escrita: exigência do Firestore.
     for (const ref of partes.flatMap((p) => p.refs)) {
       const snap = await tx.get(ref);
@@ -251,7 +252,26 @@ export async function criarAgendamentos(bid, dados) {
       return agRef.id;
     });
   });
+
+  await notificar(bid, `criado_${ids[0]}`, "agendamento_criado",
+    resumo({ id: ids[0], ...partes[0].registro }, ids));
+  return ids;
 }
+
+/** O que o aviso guarda do atendimento. */
+function resumo(a, ids = [a.id]) {
+  return {
+    agendamentoId: a.id,
+    agendamentoIds: ids,
+    clienteId: a.clienteId,
+    clienteNome: a.clienteNome,
+    barbeiroId: a.barbeiroId,
+    dia: a.dia,
+    inicioMin: a.inicioMin,
+  };
+}
+
+const ativo = (a) => ["agendado", "confirmado"].includes(a.status);
 
 /**
  * Muda o status. Cancelar ou marcar falta devolve os blocos para a
@@ -273,12 +293,79 @@ export async function atualizarStatus(bid, agendamento, novoStatus) {
   } else if (!liberou && estavaLiberado) {
     await reservarBlocos(bid, agendamento);
   }
+
+  if (novoStatus === "cancelado" && !estavaLiberado) {
+    await notificar(bid, `cancelado_${agendamento.id}`, "agendamento_cancelado", resumo(agendamento));
+  }
 }
 
 export async function excluirAgendamento(bid, agendamento) {
   exigirContaAtiva();
   await liberarBlocos(bid, agendamento);
   await deleteDoc(refAgendamento(bid, agendamento.id));
+  // excluir um horário que ainda ia acontecer é um cancelamento para quem marcou
+  if (ativo(agendamento) && !jaPassou(agendamento.dia, agendamento.inicioMin, "America/Sao_Paulo")) {
+    await notificar(bid, `cancelado_${agendamento.id}`, "agendamento_cancelado", resumo(agendamento));
+  }
+}
+
+/** Os registros da mesma visita (vários serviços marcados juntos). */
+export async function servicosDaVisita(bid, a) {
+  const marca = (x) => String(x.criadoEm?.toMillis?.() ?? JSON.stringify(x.criadoEm ?? x.id));
+  return (await listarAgendamentosDoDia(bid, a.dia)).filter((x) =>
+    ativo(x) && x.clienteId === a.clienteId && x.barbeiroId === a.barbeiroId && marca(x) === marca(a));
+}
+
+/**
+ * Muda data, horário ou profissional. Numa transação só: ou o horário
+ * novo fica reservado e o antigo liberado, ou nada muda.
+ */
+export async function remarcarAgendamento(bid, itens, { dia, inicioMin, barbeiro }) {
+  exigirContaAtiva();
+  let proximo = inicioMin;
+  const novos = itens.map((a) => {
+    const inicio = proximo;
+    proximo = Math.ceil((inicio + a.duracaoMin) / PASSO_MIN) * PASSO_MIN;
+    return { a, inicio, blocos: blocosOcupados(inicio, a.duracaoMin) };
+  });
+  const chaves = (barbeiroId, d, blocos) => blocos.map((m) => chaveReserva(barbeiroId, d, m));
+  // chave do bloco → qual atendimento é dono dele hoje
+  const antigas = new Map(itens.flatMap((a) => chaves(a.barbeiroId, a.dia, blocosDe(a)).map((c) => [c, a.id])));
+  const desejadas = new Set(novos.flatMap((n) => chaves(barbeiro.id, dia, n.blocos)));
+
+  await runTransaction(db, async (tx) => {
+    for (const chave of desejadas) {
+      if (antigas.has(chave)) continue;
+      if ((await tx.get(refReserva(bid, chave))).exists()) {
+        const erro = new Error("Esse horário acabou de ser reservado por outra pessoa.");
+        erro.code = "OCUPADO";
+        throw erro;
+      }
+    }
+    for (const chave of antigas) if (!desejadas.has(chave)) tx.delete(refReserva(bid, chave));
+    for (const { a, inicio, blocos } of novos) {
+      tx.update(refAgendamento(bid, a.id), {
+        dia,
+        inicioMin: inicio,
+        fimMin: inicio + a.duracaoMin,
+        blocos,
+        barbeiroId: barbeiro.id,
+        barbeiroNome: barbeiro.nome,
+        barbeiroCor: barbeiro.cor ?? "#eca202",
+        comissaoPercentual: barbeiro.comissao ?? 0,
+      });
+      for (const chave of chaves(barbeiro.id, dia, blocos)) {
+        // regrava também o bloco que passou de um serviço para outro da mesma visita
+        if (antigas.get(chave) !== a.id) tx.set(refReserva(bid, chave), { agendamentoId: a.id, barbeiroId: barbeiro.id, dia });
+      }
+    }
+  });
+
+  const primeiro = itens[0];
+  await notificar(bid, `remarcado_${primeiro.id}_${Date.now()}`, "agendamento_remarcado", {
+    ...resumo({ ...primeiro, dia, inicioMin, barbeiroId: barbeiro.id }, itens.map((a) => a.id)),
+    barbeiroAnteriorId: primeiro.barbeiroId,
+  });
 }
 
 function blocosDe(agendamento) {
@@ -399,6 +486,7 @@ export async function cancelarPeloCliente(bid, agendamento, timezone) {
     canceladoPeloCliente: true,
   });
   await liberarBlocos(bid, agendamento);
+  await notificar(bid, `cancelado_${agendamento.id}`, "agendamento_cancelado", resumo(agendamento));
 }
 
 /** Lê um agendamento pelo id — o cliente usa para conferir o próprio. */

@@ -328,13 +328,31 @@ function erroPermissao(mensagem) {
 function aplicarSet(caminho, dados, opcoes = {}) {
   const existe = documentos[caminho] !== undefined;
 
-  if (existe && !opcoes.merge && caminho.includes("/reservas/")) {
+  // mesma exceção das regras: o bloco pode passar entre serviços do mesmo cliente
+  const clienteDoBloco = (reserva) =>
+    documentos[`${caminho.split("/reservas/")[0]}/agendamentos/${reserva.agendamentoId}`]?.clienteId;
+
+  if (existe && !opcoes.merge && caminho.includes("/reservas/")
+      && clienteDoBloco(documentos[caminho]) !== clienteDoBloco(dados)) {
     throw erroPermissao("Esse horário já está reservado.");
   }
 
   const resolvido = resolverSentinelas(dados);
   documentos[caminho] =
     opcoes.merge && existe ? { ...documentos[caminho], ...resolvido } : resolvido;
+}
+
+/** Mesmo contrato do Firestore para consultas: chama já e a cada gravação. */
+export function onSnapshot(consulta, aoMudar) {
+  let antes = null;
+  const rodar = async () => {
+    const snap = await getDocs(consulta);
+    const agora = JSON.stringify(snap.docs.map((d) => [d.id, d.data()]));
+    if (agora !== antes) { antes = agora; aoMudar(snap); }
+  };
+  rodar();
+  const relogio = setInterval(rodar, 500);
+  return () => { clearInterval(relogio); };
 }
 
 export async function setDoc(ref, dados, opcoes) {

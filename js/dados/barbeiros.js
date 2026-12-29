@@ -2,12 +2,15 @@
 
 import {
   getDocs,
+  getDoc,
+  setDoc,
   addDoc,
   updateDoc,
   deleteDoc,
   serverTimestamp,
 } from "../config/firebase.js";
-import { colBarbeiros, refBarbeiro, paraLista, porOrdem } from "./base.js";
+import { notificar } from "./notificacoes.js";
+import { colBarbeiros, refBarbeiro, refContato, paraLista, porOrdem } from "./base.js";
 import { digitos } from "../lib/formato.js";
 import { obterBarbearia } from "./barbearias.js";
 import { limiteBarbeiros, plano as obterPlano } from "../config/planos.js";
@@ -49,17 +52,37 @@ export async function salvarBarbeiro(bid, id, dados) {
     throw new Error("Confira o almoço: preencha início e fim, com o fim depois do início.");
   }
 
+  const email = String(dados.email ?? "").trim().toLowerCase();
+  if (email && !/^[^@ ]+@[^@ ]+[.][^@ ]+$/.test(email)) throw new Error("Confira o e-mail.");
+
   await conferirLimiteDoPlano(bid, id, registro);
 
   if (id) {
     await updateDoc(refBarbeiro(bid, id), registro);
+    await salvarEmail(bid, id, email);
     return id;
   }
   const ref = await addDoc(colBarbeiros(bid), {
     ...registro,
     criadoEm: serverTimestamp(),
   });
+  await salvarEmail(bid, ref.id, email);
+  await notificar(bid, `barbeiro_${ref.id}`, "barbeiro_cadastrado", { barbeiroNome: registro.nome });
   return ref.id;
+}
+
+export async function emailDoBarbeiro(bid, id) {
+  const snap = await getDoc(refContato(bid, id));
+  return snap.exists() ? (snap.data().email ?? "") : "";
+}
+
+async function salvarEmail(bid, id, email) {
+  try {
+    await setDoc(refContato(bid, id), { email: email || null });
+  } catch (erro) {
+    console.error(erro);
+    if (email) throw new Error("O cadastro foi salvo, mas o e-mail não. Publique as novas regras do banco.");
+  }
 }
 
 export async function excluirBarbeiro(bid, id) {

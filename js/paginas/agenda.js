@@ -36,6 +36,8 @@ import {
   listarAgendamentosDoDia,
   listarAgendamentosDoPeriodo,
   criarAgendamentos,
+  remarcarAgendamento,
+  servicosDaVisita,
   duracaoTotal,
   horariosDisponiveis,
   listarReservasDoDia,
@@ -602,6 +604,7 @@ function abrirNovo(estado, barbeiroId, hora) {
       "aria-label": "Telefone do cliente",
       oninput: (e) => (e.target.value = mascararTelefone(e.target.value)),
     }),
+    el("input", { class: "campo", name: "clienteEmail", type: "email", placeholder: "E-mail (para os avisos)", "aria-label": "E-mail do cliente" }),
   ]);
 
   selCliente.addEventListener("change", () => {
@@ -649,12 +652,18 @@ function abrirNovo(estado, barbeiroId, hora) {
       let clienteId = dados.clienteId;
       let clienteNome = clientes.find((c) => c.id === clienteId)?.nome;
       let clienteTelefone = clienteId;
+      let clienteEmail = clientes.find((c) => c.id === clienteId)?.email ?? null;
 
       await comCarregamento(botao, "Agendando…", async () => {
         if (!clienteId) {
+          // telefone já cadastrado: não apaga o e-mail que a ficha tinha
+          const jaTem = clientes.find((c) => c.id === dados.clienteTelefone.replace(/\D/g, ""));
+          clienteEmail = dados.clienteEmail || jaTem?.email || null;
           clienteId = await salvarCliente(barbearia.id, {
+            ...jaTem,
             nome: dados.clienteNome,
             telefone: dados.clienteTelefone,
+            email: clienteEmail,
           });
           clienteNome = dados.clienteNome;
           clienteTelefone = dados.clienteTelefone;
@@ -669,7 +678,7 @@ function abrirNovo(estado, barbeiroId, hora) {
           clienteNome,
           clienteTelefone,
           // cliente já cadastrado com e-mail na ficha recebe os avisos também
-          clienteEmail: clientes.find((c) => c.id === clienteId)?.email ?? null,
+          clienteEmail,
           observacoes: dados.observacoes,
           origem: "painel",
         });
@@ -753,6 +762,9 @@ function abrirDetalhe(estado, agendamento) {
 
       el("div", { class: "modal-acoes" }, [
         el("button", { class: "btn btn-secundario", type: "button", onclick: fecharModal }, "Fechar"),
+        ["agendado", "confirmado"].includes(a.status)
+          ? el("button", { class: "btn btn-primario", type: "button", onclick: () => abrirRemarcar(estado, a) }, "Remarcar")
+          : null,
         a.status !== "cancelado"
           ? el("button", { class: "btn btn-perigo", type: "button", onclick: () => mudar("cancelado") }, "Cancelar atendimento")
           : null,
@@ -785,6 +797,94 @@ function abrirDetalhe(estado, agendamento) {
       ),
     ]),
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Remarcação                                                          */
+/* ------------------------------------------------------------------ */
+async function abrirRemarcar(estado, a) {
+  const { barbearia, barbeiros } = estado;
+  const T = termos(barbearia);
+  fecharModal();
+
+  let itens;
+  try {
+    itens = await servicosDaVisita(barbearia.id, a);
+  } catch (erro) {
+    falha(mensagemDeErro(erro));
+    return;
+  }
+  if (!itens.length) itens = [a];
+  const ids = itens.map((x) => x.id);
+  const total = duracaoTotal(itens);
+
+  const erro = el("div", { class: "aviso aviso-erro oculto", role: "alert" });
+  const inputDia = el("input", { class: "campo", type: "date", value: a.dia, required: true, onchange: listar });
+  const selBarbeiro = el("select", { class: "campo", onchange: listar },
+    barbeiros.map((b) => el("option", { value: b.id, selected: b.id === a.barbeiroId }, b.nome)));
+  const selHora = el("select", { class: "campo", required: true });
+  const salvar = el("button", { class: "btn btn-primario", type: "submit" }, "Salvar novo horário");
+
+  let busca = 0;
+  async function listar() {
+    const minha = ++busca;
+    const dia = inputDia.value;
+    selHora.replaceChildren();
+    if (!dia) return;
+    try {
+      const [reservas, bloqueios] = await Promise.all([
+        listarReservasDoDia(barbearia.id, dia),
+        listarBloqueiosDoDia(barbearia.id, dia),
+      ]);
+      const livres = horariosDisponiveis({
+        barbearia, dia, barbeiroId: selBarbeiro.value,
+        barbeiro: barbeiros.find((b) => b.id === selBarbeiro.value),
+        duracaoMin: total, bloqueios,
+        // o próprio atendimento não conta como ocupado
+        reservas: reservas.filter((r) => !ids.includes(r.agendamentoId)),
+      });
+      if (minha !== busca) return;
+      selHora.replaceChildren(...(livres.length
+        ? livres.map((m) => el("option", { value: String(m) }, minutosParaHora(m)))
+        : [el("option", { value: "" }, "Sem horário livre neste dia")]));
+    } catch (falhou) {
+      mostrarErro(erro, mensagemDeErro(falhou));
+    }
+  }
+
+  const form = el("form", {
+    onsubmit: async (evento) => {
+      evento.preventDefault();
+      erro.classList.add("oculto");
+      const barbeiro = barbeiros.find((b) => b.id === selBarbeiro.value);
+      try {
+        if (!selHora.value) throw new Error("Escolha um horário livre.");
+        await comCarregamento(salvar, "Remarcando…", () => remarcarAgendamento(barbearia.id, itens,
+          { dia: inputDia.value, inicioMin: Number(selHora.value), barbeiro }));
+        fecharModal();
+        sucesso("Atendimento remarcado.");
+        if (inputDia.value !== estado.dia) irPara(`/agenda?dia=${inputDia.value}`);
+        else recarregarRota();
+      } catch (falhou) {
+        mostrarErro(erro, mensagemDeErro(falhou));
+        listar();
+      }
+    },
+  }, [
+    el("p", { class: "suave pequeno", style: { marginBottom: "12px" } },
+      `${a.clienteNome} — ${itens.map((x) => x.servicoNome).join(" + ")}`),
+    grupo("Nova data", inputDia),
+    grupo(maiuscula(T.profissional), selBarbeiro),
+    grupo("Novo horário", selHora),
+    erro,
+    el("div", { class: "modal-acoes" }, [
+      el("button", { class: "btn btn-secundario", type: "button", onclick: fecharModal }, "Voltar"),
+      salvar,
+    ]),
+  ]);
+
+  abrirModal("Remarcar atendimento", form);
+  listar();
 }
 
 /* ------------------------------------------------------------------ */

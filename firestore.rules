@@ -438,6 +438,53 @@ service cloud.firestore {
         allow delete: if gestorAtivo(bid);
       }
 
+      /* --- e-mail dos profissionais: nunca é leitura pública ------ */
+      match /contatos/{id} {
+        allow read: if daBarbearia(bid);
+        allow write: if gestorAtivo(bid);
+      }
+
+      /* --- central de notificações -------------------------------- */
+      // O visitante do link só registra o aviso do que ele acabou de
+      // fazer, com id fixo (não repete) e conferido contra o banco.
+      function avisoConfere(bid, d) {
+        let ag = get(/databases/$(database)/documents/barbearias/$(bid)/agendamentos/$(d.agendamentoId)).data;
+        return d.clienteNome == ag.clienteNome && d.clienteId == ag.clienteId
+               && d.dia == ag.dia && d.inicioMin == ag.inicioMin && d.barbeiroId == ag.barbeiroId
+               && ((d.tipo == 'agendamento_criado' && ag.status == 'agendado' && ag.origem == 'publico')
+                   || (d.tipo == 'agendamento_cancelado' && ag.status == 'cancelado'
+                       && ag.get('canceladoPeloCliente', false) == true));
+      }
+
+      function avisoPublico(bid, id) {
+        let d = request.resource.data;
+        return logado() && contaAtiva(bid) && contaAprovada(bid)
+               && d.lidaPor == [] && d.tentativas == 0
+               && d.criadoEm == request.time
+               && d.keys().hasOnly(['tipo', 'agendamentoId', 'agendamentoIds', 'clienteId', 'clienteNome',
+                    'barbeiroId', 'dia', 'inicioMin', 'emailStatus', 'tentativas', 'lidaPor', 'criadoEm'])
+               && ((d.tipo == 'cliente_cadastrado'
+                    && id == 'cliente_' + d.clienteId
+                    && d.emailStatus == 'nao-aplica'
+                    && d.clienteNome == get(/databases/$(database)/documents/barbearias/$(bid)/clientes/$(d.clienteId)).data.nome)
+                   || (d.tipo in ['agendamento_criado', 'agendamento_cancelado']
+                       && id == (d.tipo == 'agendamento_criado' ? 'criado_' : 'cancelado_') + d.agendamentoId
+                       && d.emailStatus == 'pendente'
+                       && avisoConfere(bid, d)));
+      }
+
+      match /notificacoes/{id} {
+        allow read: if daBarbearia(bid);
+        allow create: if podeEscrever(bid) || avisoPublico(bid, id);
+        allow update: if (daBarbearia(bid)
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lidaPor']))
+                      || (podeEscrever(bid)
+                          && request.resource.data.diff(resource.data).affectedKeys()
+                               .hasOnly(['emailStatus', 'tentativas'])
+                          && request.resource.data.emailStatus == 'pendente');
+        allow delete: if gestorAtivo(bid);
+      }
+
       /* --- agendamentos ------------------------------------------ */
 
       // Cancelamento pelo próprio cliente, da página pública.
@@ -490,7 +537,11 @@ service cloud.firestore {
         // ESTA LINHA É A TRAVA. Sem update, um documento de reserva que
         // já existe não pode ser sobrescrito por ninguém — nem por quem
         // chamar a API na mão. Quem chegar segundo recebe erro do banco.
-        allow update: if false;
+        // Única exceção: remarcar uma visita com vários serviços pode passar
+        // um bloco de um serviço para outro DO MESMO cliente.
+        allow update: if podeEscrever(bid)
+          && get(/databases/$(database)/documents/barbearias/$(bid)/agendamentos/$(resource.data.agendamentoId)).data.clienteId
+             == getAfter(/databases/$(database)/documents/barbearias/$(bid)/agendamentos/$(request.resource.data.agendamentoId)).data.clienteId;
 
         // Apagar libera o horário. O cliente que cancelou precisa disto,
         // senão o horário ficaria preso a um atendimento que não vai

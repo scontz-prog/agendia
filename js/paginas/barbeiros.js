@@ -23,7 +23,7 @@ import { campoImagem } from "../lib/envio-imagem.js";
 import { PERFIL_FOTO } from "../lib/imagem.js";
 import { avatarBarbeiro } from "../lib/marca.js";
 import { contexto, ehGestor } from "../dados/sessao.js";
-import { listarBarbeiros, salvarBarbeiro, excluirBarbeiro } from "../dados/barbeiros.js";
+import { listarBarbeiros, salvarBarbeiro, excluirBarbeiro, emailDoBarbeiro } from "../dados/barbeiros.js";
 import { termos, maiuscula } from "../config/segmentos.js";
 
 export async function telaBarbeiros({ container, ehAtual }) {
@@ -85,7 +85,8 @@ function linha(bid, b, gestor, T) {
   ]);
 }
 
-function abrirForm(bid, barbeiro = null, T = termos(null)) {
+async function abrirForm(bid, barbeiro = null, T = termos(null)) {
+  const emailAtual = barbeiro ? await emailDoBarbeiro(bid, barbeiro.id).catch(() => "") : "";
   const erro = el("div", { class: "aviso aviso-erro oculto" });
 
   const foto = campoImagem({
@@ -120,6 +121,9 @@ function abrirForm(bid, barbeiro = null, T = termos(null)) {
         value: barbeiro?.comissao ?? 0,
       })),
     ]),
+
+    grupo("E-mail (recebe os avisos de agendamento)",
+      el("input", { class: "campo", name: "email", type: "email", value: emailAtual, placeholder: "profissional@email.com" })),
 
     el("div", { class: "dupla" }, [
       grupo("Almoço próprio: início", el("input", { class: "campo", name: "intervaloInicio", type: "time", value: barbeiro?.intervaloInicio ?? "" })),

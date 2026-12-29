@@ -7,6 +7,7 @@
  * mesmo documento.
  */
 
+import { notificar } from "./notificacoes.js";
 import {
   getDoc,
   getDocs,
@@ -69,6 +70,9 @@ export async function salvarCliente(bid, dados) {
     { merge: true },
   );
 
+  if (!existente.exists()) {
+    await notificar(bid, `cliente_${telefone}`, "cliente_cadastrado", { clienteId: telefone, clienteNome: nome });
+  }
   return telefone;
 }
 
@@ -94,6 +98,8 @@ export async function registrarClientePublico(bid, nome, telefoneBruto, emailBru
       },
       // sem merge: se já existe, a regra recusa e o catch abaixo segue em frente
     );
+    await notificar(bid, `cliente_${telefone}`, "cliente_cadastrado",
+      { clienteId: telefone, clienteNome: String(nome).trim() });
   } catch (erro) {
     if (erro?.code !== "permission-denied") throw erro;
 

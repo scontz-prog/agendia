@@ -7,6 +7,7 @@ import { observarSessao, sair, contexto } from "./dados/sessao.js";
 import { linkPublico } from "./dados/barbearias.js";
 import { marcaAgendia, simboloAgendia, marcaBarbearia } from "./lib/marca.js";
 import { termos, maiuscula } from "./config/segmentos.js";
+import { montarSino } from "./lib/sino.js";
 
 import { telaDashboard } from "./paginas/dashboard.js";
 import { telaAgenda } from "./paginas/agenda.js";
@@ -128,6 +129,11 @@ function montar(ctx) {
   // espaço é do nome da barbearia, entra só o desenho.
   render($("#marca-lateral"), marcaAgendia({ altura: 36, href: "index.html" }));
   render($("#topo-marca"), simboloAgendia({ altura: 34, href: "index.html" }));
+
+  montarSino(barbearia, $("#topo-marca"));
+  const topo = document.querySelector(".app-topo");
+  new ResizeObserver(() =>
+    document.documentElement.style.setProperty("--sino-topo", `${topo.offsetHeight + 4}px`)).observe(topo);
 
   // marca da barbearia: centralizada na barra superior
   render(

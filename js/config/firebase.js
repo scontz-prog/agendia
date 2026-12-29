@@ -48,6 +48,7 @@ export const {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   setDoc,
   addDoc,
   updateDoc,
