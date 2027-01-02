@@ -41,6 +41,11 @@ service cloud.firestore {
       return loginRecente(7 * 24 * 60 * 60);
     }
 
+    // Visitante anônimo é quem usa o link público. Nunca vira dono de nada.
+    function contaDeVerdade() {
+      return logado() && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
     function perfil() {
       return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data;
     }
@@ -193,10 +198,15 @@ service cloud.firestore {
       );
 
       allow create: if logado() && (
-        // quem acaba de cadastrar a própria barbearia
-        (request.auth.uid == uid
+        // quem acaba de cadastrar a própria barbearia. "Não existia antes
+        // e existe depois" só acontece na gravação que a está criando:
+        // ninguém consegue se declarar dono de uma conta já existente.
+        (contaDeVerdade()
+          && request.auth.uid == uid
           && request.resource.data.papel == 'dono'
-          && request.resource.data.barbeariaId is string)
+          && request.resource.data.barbeariaId is string
+          && !exists(/databases/$(database)/documents/barbearias/$(request.resource.data.barbeariaId))
+          && existsAfter(/databases/$(database)/documents/barbearias/$(request.resource.data.barbeariaId)))
 
         // ou o dono liberando acesso a alguém da equipe. Nunca com papel
         // 'dono': quem distribui acesso não pode fabricar outro
@@ -232,7 +242,7 @@ service cloud.firestore {
     /* ------------------------------------------------------------- */
     match /slugs/{slug} {
       allow read: if true;
-      allow create: if logado() && request.resource.data.barbeariaId is string;
+      allow create: if contaDeVerdade() && request.resource.data.barbeariaId is string;
       // endereço publicado no Instagram não muda de dono, nem some
       allow update, delete: if false;
     }
@@ -249,7 +259,7 @@ service cloud.firestore {
       // Toda conta nasce PENDENTE. Forçar aqui, e não só no aplicativo, é
       // o que impede alguém de criar a conta já aprovada chamando a API
       // direto — a aprovação é a porta de entrada da plataforma.
-      allow create: if logado()
+      allow create: if contaDeVerdade()
                     && request.resource.data.get('aprovacao', '') == 'pendente';
 
       allow delete: if false;
@@ -306,6 +316,8 @@ service cloud.firestore {
                && contaAprovada(bid)
                && d.status == 'agendado'
                && d.origem == 'publico'
+               // marca de quem agendou: só este visitante lê e cancela
+               && d.criadoPorUid == request.auth.uid
                && ehDia(d.dia)
                && d.inicioMin is int && d.inicioMin >= 0 && d.inicioMin < 1440
                && d.duracaoMin == servico.duracaoMin
@@ -463,7 +475,8 @@ service cloud.firestore {
       // fazer, com id fixo (não repete) e conferido contra o banco.
       function avisoConfere(bid, d) {
         let ag = get(/databases/$(database)/documents/barbearias/$(bid)/agendamentos/$(d.agendamentoId)).data;
-        return d.clienteNome == ag.clienteNome && d.clienteId == ag.clienteId
+        return ag.get('criadoPorUid', '') == request.auth.uid
+               && d.clienteNome == ag.clienteNome && d.clienteId == ag.clienteId
                && d.dia == ag.dia && d.inicioMin == ag.inicioMin && d.barbeiroId == ag.barbeiroId
                && ((d.tipo == 'agendamento_criado' && ag.status == 'agendado' && ag.origem == 'publico')
                    || (d.tipo == 'agendamento_cancelado' && ag.status == 'cancelado'
@@ -501,6 +514,11 @@ service cloud.firestore {
 
       /* --- agendamentos ------------------------------------------ */
 
+      // O agendamento foi feito por este mesmo navegador?
+      function foiQuemAgendou() {
+        return logado() && resource.data.get('criadoPorUid', '') == request.auth.uid;
+      }
+
       // Cancelamento pelo próprio cliente, da página pública.
       //
       // A operação é estreitíssima de propósito: só pode virar
@@ -508,7 +526,7 @@ service cloud.firestore {
       // documento pode mudar. Sem o hasOnly, quem cancelasse poderia
       // reescrever preço, horário ou nome no mesmo pedido.
       function cancelamentoDoCliente() {
-        return logado()
+        return foiQuemAgendou()
                && resource.data.status in ['agendado', 'confirmado']
                && request.resource.data.status == 'cancelado'
                && request.resource.data.diff(resource.data)
@@ -516,17 +534,11 @@ service cloud.firestore {
       }
 
       match /agendamentos/{id} {
-        // `get` e `list` são separados aqui, e a diferença é o que torna
-        // o cancelamento público possível sem abrir a agenda:
-        //
-        //   get  — quem tem o id do agendamento lê aquele documento. O id
-        //          é aleatório de 20 caracteres e só chega a quem agendou;
-        //          na prática funciona como um link secreto, o mesmo
-        //          modelo de "seu pedido" de qualquer loja online.
-        //   list — enumerar a agenda continua sendo só de quem trabalha
-        //          no estabelecimento. Ninguém varre a carteira de
-        //          clientes a partir daqui.
-        allow get: if true;
+        // O código do agendamento NÃO é segredo (aparece nas reservas, que
+        // são públicas). Quem protege o dado é a conferência abaixo: lê a
+        // equipe do estabelecimento ou o navegador que fez o agendamento.
+        //   list — enumerar a agenda é só de quem trabalha no local.
+        allow get: if daBarbearia(bid) || foiQuemAgendou();
         allow list: if daBarbearia(bid);
 
         allow create: if podeEscrever(bid) || agendamentoPublicoValido(bid);

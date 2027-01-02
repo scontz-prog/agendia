@@ -17,6 +17,7 @@
  */
 
 import {
+  auth,
   db,
   doc,
   getDoc,
@@ -224,6 +225,8 @@ export async function criarAgendamentos(bid, dados) {
         comissaoPercentual: barbeiro.comissao ?? 0,
         status,
         origem,
+        // as regras só deixam este visitante ler e cancelar o que marcou
+        ...(origem === "publico" ? { criadoPorUid: auth.currentUser?.uid ?? null } : {}),
         observacoes: (i === 0 && observacoes) || null,
         // do segundo serviço em diante é a mesma visita do cliente
         ...(i > 0 ? { continuacao: true } : {}),
